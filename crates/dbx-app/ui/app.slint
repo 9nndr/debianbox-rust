@@ -227,15 +227,24 @@ export component MainWindow inherits Window {
                             }
                         }
 
+                        Rectangle {
+                            height: 34px;
+                            border-radius: 8px;
+                            background: #131A22;
+                            border-width: 1px;
+                            border-color: #2A3644;
+
                         TextInput {
                             height: 34px;
                             horizontal-alignment: left;
+                            color: #E8EEF6;
                             text <=> root.input-text;
                             edited => { }
                             accepted => {
                                 root.send_line(root.input-text);
                                 root.input-text = "";
                             }
+                        }
                         }
                     }
                 }
