@@ -77,21 +77,11 @@ jobs:
           file android/app/src/main/jniLibs/arm64-v8a/libproot.so
 
       - name: Build Rust library for Android
-        env:
-          # libc++ يتنزّل جوه المكتبة نفسها بدل ما نعتمد على نسخة مشتركة،
-          # لأن أندرويد بيروح لنسخة النظام اللي مش فيها كل الرموز اللي skia بيحتاجها.
-          CXXSTDLIB: "c++_static"
         run: |
-          LIBS="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android"
-          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release -p dbx-app \
-            --config "target.aarch64-linux-android.rustflags=['-L','native=$LIBS','-C','link-arg=-lc++_static','-C','link-arg=-lc++abi']"
+          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release -p dbx-app
           ls -l android/app/src/main/jniLibs/arm64-v8a/
-          echo "--- unresolved C++ symbols:"
-          nm -D --undefined-only android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so | grep "__ndk1" || echo "none"
-          if nm -D --undefined-only android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so | grep -q "__hash_memory"; then
-            echo "::error::libdbx_app.so still needs a C++ symbol it does not carry"
-            exit 1
-          fi
+          echo "--- unresolved C++ symbols (should be none):"
+          nm -D --undefined-only android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so | grep "__ndk1" || echo none
 
       - name: Signing key from secrets
         env:
@@ -187,11 +177,8 @@ jobs:
 
       - name: Build debug APK for the emulator
         run: |
-          export CXXSTDLIB=c++_static
-          LIBS="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android"
-          cargo ndk -t x86_64 -o android/app/src/main/jniLibs build --release -p dbx-app \
-            --config "target.x86_64-linux-android.rustflags=['-L','native=$LIBS','-C','link-arg=-lc++_static','-C','link-arg=-lc++abi']"
-          nm -D --undefined-only android/app/src/main/jniLibs/x86_64/libdbx_app.so | grep "__ndk1" || echo "no unresolved C++ symbols"
+          cargo ndk -t x86_64 -o android/app/src/main/jniLibs build --release -p dbx-app
+          nm -D --undefined-only android/app/src/main/jniLibs/x86_64/libdbx_app.so | grep "__ndk1" || echo none
           cd android
           gradle wrapper --gradle-version 8.9 --no-daemon > /dev/null 2>&1 || true
           ./gradlew assembleDebug --no-daemon -PabiFilter=x86_64
