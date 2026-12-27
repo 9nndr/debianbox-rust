@@ -100,8 +100,8 @@ jobs:
           DBX_KEY_ALIAS: ${{ secrets.DBX_KEY_ALIAS }}
           DBX_KEY_PASSWORD: ${{ secrets.DBX_KEY_PASSWORD }}
         run: |
-          if [ ! -f dbx.jks ]; then
-            echo "::error::no keystore; cannot sign the release APK"
+          if [ ! -f app/dbx.jks ]; then
+            echo "::error::no keystore at app/dbx.jks; cannot sign the release APK"
             exit 1
           fi
           gradle wrapper --gradle-version 8.9 --no-daemon > /dev/null 2>&1 || true
