@@ -73,8 +73,24 @@ jobs:
           cp /tmp/p64/$P/bin/proot android/app/src/main/jniLibs/arm64-v8a/libproot.so
           cp /tmp/p64/$P/libexec/proot/loader android/app/src/main/jniLibs/arm64-v8a/libproot-loader.so
           chmod +x android/app/src/main/jniLibs/arm64-v8a/*.so
+          # proot محتاج مكتبتين من Termux جانبيه: libtalloc وlibandroid-shmem.
+          # أسماء الملفات لازم تبدأ بـ lib وتنتهي بـ .so عشان تتحط في الـ APK،
+          # واسم libtalloc.so.2 بيتغيّر جوه proot بـ patchelf.
+          sudo apt-get install -y -qq patchelf
+          pool() { curl -fsSL "https://packages.termux.dev/apt/termux-main/pool/main/$1/" | grep -o "$2" | sort -V | tail -1; }
+          TALLOC=$(pool libt/libtalloc "libtalloc_[0-9.]*_aarch64.deb")
+          SHMEM=$(pool liba/libandroid-shmem "libandroid-shmem_[0-9.]*_aarch64.deb")
+          echo "talloc: $TALLOC  shmem: $SHMEM"
+          curl -fsSL -o /tmp/talloc.deb "https://packages.termux.dev/apt/termux-main/pool/main/libt/libtalloc/$TALLOC"
+          curl -fsSL -o /tmp/shmem.deb "https://packages.termux.dev/apt/termux-main/pool/main/liba/libandroid-shmem/$SHMEM"
+          dpkg-deb -x /tmp/talloc.deb /tmp/talloc
+          dpkg-deb -x /tmp/shmem.deb /tmp/shmem
+          cp /tmp/talloc/data/data/com.termux/files/usr/lib/libtalloc.so.2 android/app/src/main/jniLibs/arm64-v8a/libtalloc.so
+          patchelf --set-soname libtalloc.so android/app/src/main/jniLibs/arm64-v8a/libtalloc.so
+          patchelf --replace-needed libtalloc.so.2 libtalloc.so android/app/src/main/jniLibs/arm64-v8a/libproot.so
+          cp /tmp/shmem/data/data/com.termux/files/usr/lib/libandroid-shmem.so android/app/src/main/jniLibs/arm64-v8a/
           ls -l android/app/src/main/jniLibs/arm64-v8a/
-          file android/app/src/main/jniLibs/arm64-v8a/libproot.so
+          readelf -d android/app/src/main/jniLibs/arm64-v8a/libproot.so | grep NEEDED
 
       - name: Build Rust library for Android
         run: |
@@ -178,6 +194,24 @@ jobs:
           cp /tmp/px/$P/bin/proot android/app/src/main/jniLibs/x86_64/libproot.so
           cp /tmp/px/$P/libexec/proot/loader android/app/src/main/jniLibs/x86_64/libproot-loader.so
           chmod +x android/app/src/main/jniLibs/x86_64/*.so
+          # proot محتاج مكتبتين من Termux جانبيه: libtalloc وlibandroid-shmem.
+          # أسماء الملفات لازم تبدأ بـ lib وتنتهي بـ .so عشان تتحط في الـ APK،
+          # واسم libtalloc.so.2 بيتغيّر جوه proot بـ patchelf.
+          sudo apt-get install -y -qq patchelf
+          pool() { curl -fsSL "https://packages.termux.dev/apt/termux-main/pool/main/$1/" | grep -o "$2" | sort -V | tail -1; }
+          TALLOC=$(pool libt/libtalloc "libtalloc_[0-9.]*_x86_64.deb")
+          SHMEM=$(pool liba/libandroid-shmem "libandroid-shmem_[0-9.]*_x86_64.deb")
+          echo "talloc: $TALLOC  shmem: $SHMEM"
+          curl -fsSL -o /tmp/talloc.deb "https://packages.termux.dev/apt/termux-main/pool/main/libt/libtalloc/$TALLOC"
+          curl -fsSL -o /tmp/shmem.deb "https://packages.termux.dev/apt/termux-main/pool/main/liba/libandroid-shmem/$SHMEM"
+          dpkg-deb -x /tmp/talloc.deb /tmp/talloc
+          dpkg-deb -x /tmp/shmem.deb /tmp/shmem
+          cp /tmp/talloc/data/data/com.termux/files/usr/lib/libtalloc.so.2 android/app/src/main/jniLibs/x86_64/libtalloc.so
+          patchelf --set-soname libtalloc.so android/app/src/main/jniLibs/x86_64/libtalloc.so
+          patchelf --replace-needed libtalloc.so.2 libtalloc.so android/app/src/main/jniLibs/x86_64/libproot.so
+          cp /tmp/shmem/data/data/com.termux/files/usr/lib/libandroid-shmem.so android/app/src/main/jniLibs/x86_64/
+          ls -l android/app/src/main/jniLibs/x86_64/
+          readelf -d android/app/src/main/jniLibs/x86_64/libproot.so | grep NEEDED
 
       - name: Build debug APK for the emulator
         run: |
