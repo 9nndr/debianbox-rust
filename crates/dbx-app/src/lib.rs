@@ -124,15 +124,18 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
             let command = match launcher.shell_command(id.as_str()) {
                 Ok(command) => command,
                 Err(err) => {
+                    eprintln!("DebianBox: تعذّر تجهيز أمر proot: {err}");
                     if let Some(ui) = weak.upgrade() {
                         ui.set_error_text(format!("{err}").into());
                     }
                     return;
                 }
             };
+            eprintln!("DebianBox: proot = {command:?}");
             let mut pty = match Pty::spawn(command, 80, 24) {
                 Ok(pty) => pty,
                 Err(err) => {
+                    eprintln!("DebianBox: تعذّر فتح الترمنل: {err}");
                     if let Some(ui) = weak.upgrade() {
                         ui.set_error_text(format!("{err}").into());
                     }
