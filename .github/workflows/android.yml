@@ -82,15 +82,15 @@ jobs:
           # لأن أندرويد بيروح لنسخة النظام اللي مش فيها كل الرموز اللي skia بيحتاجها.
           CXXSTDLIB: "c++_static"
         run: |
-          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release -p dbx-app
+          LIBS="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android"
+          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release -p dbx-app \
+            --config "target.aarch64-linux-android.rustflags=['-L','native=$LIBS','-C','link-arg=-lc++_static','-C','link-arg=-lc++abi']"
           ls -l android/app/src/main/jniLibs/arm64-v8a/
-          # لو المكتبة لسه بتطلب libc++_shared نضيفها جانبها.
-          if readelf -d android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so | grep -q "libc++_shared"; then
-            cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" \
-               android/app/src/main/jniLibs/arm64-v8a/
-            echo "shared c++ still needed"
-          else
-            echo "c++ is static inside the library"
+          echo "--- unresolved C++ symbols:"
+          nm -D --undefined-only android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so | grep "__ndk1" || echo "none"
+          if nm -D --undefined-only android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so | grep -q "__hash_memory"; then
+            echo "::error::libdbx_app.so still needs a C++ symbol it does not carry"
+            exit 1
           fi
 
       - name: Signing key from secrets
@@ -188,14 +188,10 @@ jobs:
       - name: Build debug APK for the emulator
         run: |
           export CXXSTDLIB=c++_static
-          cargo ndk -t x86_64 -o android/app/src/main/jniLibs build --release -p dbx-app
-          if readelf -d android/app/src/main/jniLibs/x86_64/libdbx_app.so | grep -q "libc++_shared"; then
-            cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android/libc++_shared.so" \
-               android/app/src/main/jniLibs/x86_64/
-            echo "shared c++ still needed"
-          else
-            echo "c++ is static inside the library"
-          fi
+          LIBS="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android"
+          cargo ndk -t x86_64 -o android/app/src/main/jniLibs build --release -p dbx-app \
+            --config "target.x86_64-linux-android.rustflags=['-L','native=$LIBS','-C','link-arg=-lc++_static','-C','link-arg=-lc++abi']"
+          nm -D --undefined-only android/app/src/main/jniLibs/x86_64/libdbx_app.so | grep "__ndk1" || echo "no unresolved C++ symbols"
           cd android
           gradle wrapper --gradle-version 8.9 --no-daemon > /dev/null 2>&1 || true
           ./gradlew assembleDebug --no-daemon -PabiFilter=x86_64
