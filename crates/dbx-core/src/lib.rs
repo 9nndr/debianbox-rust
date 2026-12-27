@@ -7,9 +7,11 @@ pub mod distro;
 pub mod install;
 pub mod paths;
 pub mod proot;
+pub mod term;
 pub mod pty;
 
 pub use distro::{catalog, Distro};
 pub use install::{install_distro, InstallProgress};
 pub use paths::Paths;
 pub use proot::ProotLauncher;
+pub use term::TerminalFilter;
