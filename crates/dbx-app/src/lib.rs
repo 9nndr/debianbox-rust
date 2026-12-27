@@ -8,6 +8,7 @@ use std::thread;
 use dbx_core::install::Stage;
 use dbx_core::{catalog, install_distro, Paths, ProotLauncher};
 use dbx_core::pty::Pty;
+use dbx_core::TerminalFilter;
 
 slint::include_modules!();
 
@@ -145,14 +146,24 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
             if let Ok(reader) = pty.try_clone_reader() {
                 let weak = weak.clone();
+                let reply_tx = shared.input.clone();
                 thread::spawn(move || {
                     let mut reader = reader;
                     let mut buffer = [0u8; 4096];
+                    let mut filter = TerminalFilter::new();
                     loop {
                         match reader.read(&mut buffer) {
                             Ok(0) | Err(_) => break,
                             Ok(read) => {
-                                let text = String::from_utf8_lossy(&buffer[..read]).into_owned();
+                                let mut text = String::new();
+                                let mut reply = Vec::new();
+                                filter.feed(&buffer[..read], &mut text, &mut reply);
+                                if !reply.is_empty() {
+                                    let _ = reply_tx.send(reply);
+                                }
+                                if text.is_empty() {
+                                    continue;
+                                }
                                 let weak = weak.clone();
                                 let _ = slint::invoke_from_event_loop(move || {
                                     if let Some(ui) = weak.upgrade() {
