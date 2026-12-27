@@ -260,7 +260,7 @@ jobs:
             # اكتب أمر جوه الترمنل
             adb shell input tap 110 600
             sleep 3
-            adb shell input text "uname%s-a"
+            adb shell input keyboard text "uname -a" || adb shell input text "uname%s-a"
             sleep 2
             adb exec-out screencap -p > 5-typed.png
             adb shell input keyevent 66
