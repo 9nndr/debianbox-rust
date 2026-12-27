@@ -88,6 +88,8 @@ jobs:
           cp /tmp/talloc/data/data/com.termux/files/usr/lib/libtalloc.so.2 android/app/src/main/jniLibs/arm64-v8a/libtalloc.so
           patchelf --set-soname libtalloc.so android/app/src/main/jniLibs/arm64-v8a/libtalloc.so
           patchelf --replace-needed libtalloc.so.2 libtalloc.so android/app/src/main/jniLibs/arm64-v8a/libproot.so
+          # proot بيتنفذ من مجلد المكتبات، فلازم يدوّر على مكتباته جنبه.
+          patchelf --set-rpath '$ORIGIN' android/app/src/main/jniLibs/arm64-v8a/libproot.so
           cp /tmp/shmem/data/data/com.termux/files/usr/lib/libandroid-shmem.so android/app/src/main/jniLibs/arm64-v8a/
           ls -l android/app/src/main/jniLibs/arm64-v8a/
           readelf -d android/app/src/main/jniLibs/arm64-v8a/libproot.so | grep NEEDED
@@ -209,6 +211,8 @@ jobs:
           cp /tmp/talloc/data/data/com.termux/files/usr/lib/libtalloc.so.2 android/app/src/main/jniLibs/x86_64/libtalloc.so
           patchelf --set-soname libtalloc.so android/app/src/main/jniLibs/x86_64/libtalloc.so
           patchelf --replace-needed libtalloc.so.2 libtalloc.so android/app/src/main/jniLibs/x86_64/libproot.so
+          # proot بيتنفذ من مجلد المكتبات، فلازم يدوّر على مكتباته جنبه.
+          patchelf --set-rpath '$ORIGIN' android/app/src/main/jniLibs/x86_64/libproot.so
           cp /tmp/shmem/data/data/com.termux/files/usr/lib/libandroid-shmem.so android/app/src/main/jniLibs/x86_64/
           ls -l android/app/src/main/jniLibs/x86_64/
           readelf -d android/app/src/main/jniLibs/x86_64/libproot.so | grep NEEDED
