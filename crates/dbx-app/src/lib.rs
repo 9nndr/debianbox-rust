@@ -32,7 +32,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
             id: d.id.into(),
             name: d.name_ar.into(),
             note: d.note_ar.into(),
-            size: format!("{} ميجا", d.size_kb / 1024),
+            size: format!("{} ميجا", d.size_kb / 1024).into(),
             installed: shared.paths.is_installed(d.id),
         })
         .collect();
