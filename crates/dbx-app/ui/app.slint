@@ -160,6 +160,12 @@ export component MainWindow inherits Window {
                 wrap: word-wrap;
                 horizontal-alignment: right;
             }
+            Button {
+                width: 110px;
+                height: 38px;
+                text: "رجوع";
+                clicked => { root.back(); }
+            }
         }
 
         // الترمنل
