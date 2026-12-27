@@ -41,7 +41,7 @@ pub fn install_distro(
     fs::create_dir_all(&staging)?;
 
     let tmp = paths.download_tmp(distro.id);
-    download(distro.url, &tmp, |downloaded, total| {
+    download(distro.download_url(), &tmp, |downloaded, total| {
         on_progress(InstallProgress { downloaded, total, stage: Stage::Downloading });
     })
     .with_context(|| format!("تنزيل {}", distro.name_ar))?;
