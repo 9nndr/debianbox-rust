@@ -16,7 +16,7 @@ android {
         // الـ APK اللي بيتنزل فيه arm64 وarmv7 بس. بناء x86_64 بيحصل للمحاكي في الـ CI.
         val onlyAbi = (project.findProperty("abiFilter") as String?)
         ndk {
-            abiFilters += if (onlyAbi != null) listOf(onlyAbi) else listOf("arm64-v8a", "armeabi-v7a")
+            abiFilters += if (onlyAbi != null) listOf(onlyAbi) else listOf("arm64-v8a")
         }
     }
 
