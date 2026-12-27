@@ -191,6 +191,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
     {
         let shared = shared.clone();
         window.on_send_line(move |line| {
+            eprintln!("DebianBox: send_line {line:?}");
             let mut data = line.as_bytes().to_vec();
             data.push(b'\n');
             let _ = shared.input.send(data);
