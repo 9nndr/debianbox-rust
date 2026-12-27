@@ -93,6 +93,12 @@ impl ProotLauncher {
         std::fs::create_dir_all(&tmp).ok();
         command.env("PROOT_TMP_DIR", &tmp);
         command.env("PROOT_NO_SECCOMP", "1");
+        // proot بيحتاج الـ loader بتاعه على مسار معروف وبياخده من متغير بيئة.
+        // على أندرويد لازم يكون جوه مجلد المكتبات الأصلية عشان يسمح بتشغيله.
+        let loader = self.paths.tool("proot-loader");
+        if loader.is_file() {
+            command.env("PROOT_LOADER", &loader);
+        }
         command
     }
 }
