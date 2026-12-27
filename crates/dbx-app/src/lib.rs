@@ -48,6 +48,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
             };
             let weak = weak.clone();
             let paths = shared.paths.clone();
+            let paths_for_result = paths.clone();
             thread::spawn(move || {
                 let progress_weak = weak.clone();
                 let result = install_distro(&paths, &distro, move |p| {
@@ -80,13 +81,27 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                     });
                 });
                 let weak = weak.clone();
+                let ui_paths = paths_for_result.clone();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(ui) = weak.upgrade() {
                         match result {
                             Ok(()) => {
                                 ui.set_progress(1.0);
-                                ui.set_stage_text("خلصت. اضغط رجوع.".into());
+                                ui.set_stage_text("خلصت.".into());
                                 ui.set_error_text("".into());
+                                // بعد التسطيب نرجّع القائمة ومعاها حالة كل توزيعة محدّثة.
+                                let rows: Vec<DistroRow> = catalog()
+                                    .iter()
+                                    .map(|d| DistroRow {
+                                        id: d.id.into(),
+                                        name: d.name_ar.into(),
+                                        note: d.note_ar.into(),
+                                        size: format!("{} ميجا", d.size_kb / 1024).into(),
+                                        installed: ui_paths.is_installed(d.id),
+                                    })
+                                    .collect();
+                                ui.set_distros(slint::ModelRc::new(slint::VecModel::from(rows)));
+                                ui.set_screen(0);
                             }
                             Err(err) => {
                                 ui.set_error_text(format!("فشل التسطيب: {err}").into());
