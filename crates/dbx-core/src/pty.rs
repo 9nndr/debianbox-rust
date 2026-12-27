@@ -97,7 +97,7 @@ fn open_master() -> Result<File> {
 }
 
 fn slave_name(master: &File) -> Result<String> {
-    let mut buffer = [0i8; 128];
+    let mut buffer = [0 as libc::c_char; 128];
     let result = unsafe { libc::ptsname_r(master.as_raw_fd(), buffer.as_mut_ptr(), buffer.len()) };
     if result != 0 {
         bail!("اسم الطرفية: {}", std::io::Error::from_raw_os_error(result));
