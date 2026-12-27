@@ -46,6 +46,13 @@ android {
 
     // مكتبات Rust بتتحط هنا كملفات so عشان أندرويد يسمح بتشغيلها.
     sourceSets["main"].jniLibs.srcDirs("src/main/jniLibs")
+
+    // المكتبة الأصلية بتتضغط جوه الـ APK، فالحجم اللي بينزل للمستخدم بيقل.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
 }
 
 dependencies {
