@@ -50,7 +50,7 @@ jobs:
 
       - name: Rust + Android targets
         run: |
-          rustup target add aarch64-linux-android armv7-linux-androideabi
+          rustup target add aarch64-linux-android
           cargo install cargo-ndk --locked
 
       - name: proot binaries as native libraries
@@ -60,27 +60,22 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq dpkg-dev
           latest() { curl -fsSL "$PROOT_DIR/" | grep -o "proot_[0-9.]*_$1\.deb" | sort -V | tail -1; }
-          A64=$(latest aarch64); ARM=$(latest arm)
+          A64=$(latest aarch64)
           echo "proot arm64: $A64"
-          echo "proot arm:   $ARM"
-          mkdir -p /tmp/p64 /tmp/p32
+          mkdir -p /tmp/p64
           curl -fsSL -o /tmp/p64.deb "$PROOT_DIR/$A64"
-          curl -fsSL -o /tmp/p32.deb "$PROOT_DIR/$ARM"
           dpkg-deb -x /tmp/p64.deb /tmp/p64
-          dpkg-deb -x /tmp/p32.deb /tmp/p32
           P=data/data/com.termux/files/usr
-          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/armeabi-v7a
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
           cp /tmp/p64/$P/bin/proot android/app/src/main/jniLibs/arm64-v8a/libproot.so
-          cp /tmp/p32/$P/bin/proot android/app/src/main/jniLibs/armeabi-v7a/libproot.so
           cp /tmp/p64/$P/libexec/proot/loader android/app/src/main/jniLibs/arm64-v8a/libproot-loader.so
-          cp /tmp/p32/$P/libexec/proot/loader android/app/src/main/jniLibs/armeabi-v7a/libproot-loader.so
-          chmod +x android/app/src/main/jniLibs/*/*.so
-          ls -l android/app/src/main/jniLibs/*/
-          file android/app/src/main/jniLibs/*/libproot.so
+          chmod +x android/app/src/main/jniLibs/arm64-v8a/*.so
+          ls -l android/app/src/main/jniLibs/arm64-v8a/
+          file android/app/src/main/jniLibs/arm64-v8a/libproot.so
 
       - name: Build Rust library for Android
         run: |
-          cargo ndk -t arm64-v8a -t armeabi-v7a -o android/app/src/main/jniLibs build --release -p dbx-app
+          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release -p dbx-app
           ls -l android/app/src/main/jniLibs/*/
 
       - name: Signing key from secrets
@@ -197,15 +192,15 @@ jobs:
             adb wait-for-device
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
-            adb shell am start -n com.anir.debianbox/android.app.NativeActivity
-            sleep 30
+            adb shell am start -W -n com.anir.debianbox/android.app.NativeActivity | tee start.txt
+            sleep 25
+            adb shell pidof com.anir.debianbox > pid.txt 2>&1 || echo "not running" >> pid.txt
             adb exec-out screencap -p > shot-1.png
-            adb shell input tap 300 700 || true
-            sleep 3
-            adb exec-out screencap -p > shot-2.png
-            adb logcat -d | tail -200 > logcat.txt
+            adb logcat -d -b crash > crash.txt 2>&1 || true
+            adb logcat -d > logcat.txt 2>&1 || true
             adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
-            ls -l shot-1.png shot-2.png
+            cat pid.txt; cat focus.txt; cat crash.txt
+            ls -l shot-1.png
 
       - name: Upload emulator evidence
         if: always()
@@ -214,6 +209,8 @@ jobs:
           name: emulator-evidence
           path: |
             shot-1.png
-            shot-2.png
             logcat.txt
+            crash.txt
+            start.txt
+            pid.txt
             focus.txt
