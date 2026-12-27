@@ -32,10 +32,17 @@ jobs:
           SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
           SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKM" ] || SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -1)
-          yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "ndk;${NDK_VERSION}" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.0" "ndk;${NDK_VERSION}"
+          echo "--- platforms:"; ls "$SDK/platforms" || true
+          if [ ! -f "$SDK/platforms/android-35/android.jar" ]; then
+            echo "::error::android.jar for 35 is missing; the Slint Android backend cannot build without a platform"
+            "$SDKM" --sdk_root="$SDK" "platforms;android-34" || true
+            ls "$SDK/platforms" || true
+          fi
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_PLATFORM=android-35" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$SDK/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$SDK/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
@@ -129,10 +136,17 @@ jobs:
           SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
           SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKM" ] || SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -1)
-          yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "ndk;${NDK_VERSION}" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" > /dev/null
+          yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.0" "ndk;${NDK_VERSION}"
+          echo "--- platforms:"; ls "$SDK/platforms" || true
+          if [ ! -f "$SDK/platforms/android-35/android.jar" ]; then
+            echo "::error::android.jar for 35 is missing; the Slint Android backend cannot build without a platform"
+            "$SDKM" --sdk_root="$SDK" "platforms;android-34" || true
+            ls "$SDK/platforms" || true
+          fi
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_PLATFORM=android-35" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$SDK/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$SDK/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
