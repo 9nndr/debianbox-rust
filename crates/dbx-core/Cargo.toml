@@ -1,0 +1,14 @@
+[package]
+name = "dbx-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "قلب DebianBox: تنزيل التوزيعة، تشغيلها تحت proot، وجلسات الترمنل"
+
+[dependencies]
+anyhow = "1"
+flate2 = { version = "1", features = ["zlib-rs"] }
+tar = "0.4"
+lzma-rs = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+libc = "0.2"

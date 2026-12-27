@@ -1,0 +1,188 @@
+name: Build DebianBox APK
+
+# يبني الـ APK على GitHub: Rust للقلب والواجهة، proot كأداة أصلية، وتوقيع من الأسرار.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: "26.1.10909125"
+  PROOT_BASE: "https://packages.termux.dev/apt/termux-main/pool/main/p/proot/proot_5.1.107.102"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK + NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK 26
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "ndk;${NDK_VERSION}" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Rust + Android targets
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          cargo install cargo-ndk --locked
+
+      - name: proot binaries as native libraries
+        run: |
+          # أندرويد بيمنع تشغيل أي ملف من مجلد بيانات التطبيق، لكن مجلد المكتبات الأصلية مسموح،
+          # فـ proot من حزم Termux بيتحط جوه الـ APK باسم libproot.so.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dpkg-dev
+          mkdir -p /tmp/proot-arm64 /tmp/proot-arm
+          curl -fsSL -o /tmp/proot-arm64.deb "${PROOT_BASE}_aarch64.deb"
+          curl -fsSL -o /tmp/proot-arm.deb "${PROOT_BASE}_arm.deb"
+          dpkg-deb -x /tmp/proot-arm64.deb /tmp/proot-arm64
+          dpkg-deb -x /tmp/proot-arm.deb /tmp/proot-arm
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/armeabi-v7a
+          cp /tmp/proot-arm64/data/data/com.termux/files/usr/bin/proot \
+             android/app/src/main/jniLibs/arm64-v8a/libproot.so
+          cp /tmp/proot-arm/data/data/com.termux/files/usr/bin/proot \
+             android/app/src/main/jniLibs/armeabi-v7a/libproot.so
+          chmod +x android/app/src/main/jniLibs/*/libproot.so
+          file android/app/src/main/jniLibs/*/libproot.so
+
+      - name: Build Rust library for Android
+        run: |
+          cargo ndk -t arm64-v8a -t armeabi-v7a -o android/app/src/main/jniLibs build --release -p dbx-app
+          ls -l android/app/src/main/jniLibs/*/
+
+      - name: Signing key from secrets
+        env:
+          DBX_KEYSTORE_BASE64: ${{ secrets.DBX_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$DBX_KEYSTORE_BASE64" ]; then
+            echo "$DBX_KEYSTORE_BASE64" | base64 -d > android/dbx.jks
+            echo "keystore ready"
+          else
+            echo "::warning::no signing key in secrets; the release APK will be unsigned"
+          fi
+
+      - name: Gradle assembleRelease
+        working-directory: android
+        env:
+          DBX_KEYSTORE: dbx.jks
+          DBX_STORE_PASSWORD: ${{ secrets.DBX_STORE_PASSWORD }}
+          DBX_KEY_ALIAS: ${{ secrets.DBX_KEY_ALIAS }}
+          DBX_KEY_PASSWORD: ${{ secrets.DBX_KEY_PASSWORD }}
+        run: |
+          if [ ! -f dbx.jks ]; then
+            echo "::error::no keystore; cannot sign the release APK"
+            exit 1
+          fi
+          gradle wrapper --gradle-version 8.9 --no-daemon > /dev/null 2>&1 || true
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: debianbox-apk
+          path: android/app/build/outputs/apk/release/*.apk
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/release/*.apk
+
+  # محاكي x86_64: بيتأكد إن التطبيق بيفتح فعلاً وبيصوّر الشاشة العربية.
+  emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK + NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK 26
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "ndk;${NDK_VERSION}" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Rust + x86_64 target
+        run: |
+          rustup target add x86_64-linux-android
+          cargo install cargo-ndk --locked
+
+      - name: proot for x86_64
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dpkg-dev
+          curl -fsSL -o /tmp/proot-x86.deb "${PROOT_BASE}_x86_64.deb"
+          dpkg-deb -x /tmp/proot-x86.deb /tmp/proot-x86
+          mkdir -p android/app/src/main/jniLibs/x86_64
+          cp /tmp/proot-x86/data/data/com.termux/files/usr/bin/proot \
+             android/app/src/main/jniLibs/x86_64/libproot.so
+          chmod +x android/app/src/main/jniLibs/x86_64/libproot.so
+
+      - name: Build debug APK for the emulator
+        run: |
+          cargo ndk -t x86_64 -o android/app/src/main/jniLibs build --release -p dbx-app
+          cd android
+          gradle wrapper --gradle-version 8.9 --no-daemon > /dev/null 2>&1 || true
+          ./gradlew assembleDebug --no-daemon -PabiFilter=x86_64
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on the emulator and take screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb wait-for-device
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -n com.anir.debianbox/android.app.NativeActivity
+            sleep 30
+            adb exec-out screencap -p > shot-1.png
+            adb shell input tap 300 700 || true
+            sleep 3
+            adb exec-out screencap -p > shot-2.png
+            adb logcat -d | tail -200 > logcat.txt
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
+            ls -l shot-1.png shot-2.png
+
+      - name: Upload emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-evidence
+          path: |
+            shot-1.png
+            shot-2.png
+            logcat.txt
+            focus.txt

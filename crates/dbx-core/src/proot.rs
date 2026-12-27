@@ -1,0 +1,98 @@
+use std::path::PathBuf;
+use std::process::Command;
+
+use anyhow::{Context, Result};
+
+use crate::paths::Paths;
+
+/// بيبني أمر proot اللي بيشغل التوزيعة.
+///
+/// proot بيشتغل من غير روت: هو بيعمل chroot في مساحة المستخدم بالـ ptrace،
+/// والخيار 0- بيخلي المستخدم يشوف نفسه root جوه التوزيعة.
+pub struct ProotLauncher {
+    paths: Paths,
+}
+
+impl ProotLauncher {
+    pub fn new(paths: Paths) -> Self {
+        Self { paths }
+    }
+
+    pub fn paths(&self) -> &Paths {
+        &self.paths
+    }
+
+    pub fn proot_binary(&self) -> PathBuf {
+        self.paths.tool("proot")
+    }
+
+    /// الأجزاء الثابتة من الأمر: التوزيعة والمجلدات المربوطة.
+    fn base_args(&self, distro_id: &str) -> Result<Vec<String>> {
+        let rootfs = self.paths.rootfs(distro_id);
+        if !rootfs.is_dir() {
+            anyhow::bail!("التوزيعة {distro_id} مش متسطبة");
+        }
+        let shared = self.paths.base().join("shared");
+        std::fs::create_dir_all(&shared).ok();
+
+        let mut args: Vec<String> = vec![
+            "--link2symlink".into(),
+            "-0".into(),
+            "-r".into(),
+            rootfs.display().to_string(),
+        ];
+        for mount in ["/dev", "/proc", "/sys"] {
+            args.push("-b".into());
+            args.push(mount.into());
+        }
+        args.push("-b".into());
+        args.push(format!("{}:/root/shared", shared.display()));
+        args.push("-w".into());
+        args.push("/root".into());
+        args.push("/usr/bin/env".into());
+        args.push("-i".into());
+        for pair in [
+            "HOME=/root",
+            "TERM=xterm-256color",
+            "LANG=C.UTF-8",
+            "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        ] {
+            args.push(pair.into());
+        }
+        Ok(args)
+    }
+
+    /// أمر صدفة تفاعلية جوه التوزيعة.
+    pub fn shell_command(&self, distro_id: &str) -> Result<Command> {
+        let mut args = self.base_args(distro_id)?;
+        args.push("/bin/sh".into());
+        args.push("-l".into());
+        Ok(self.command_with(args))
+    }
+
+    /// يشغل أمر واحد جوه التوزيعة ويرجّع مخرجاته.
+    pub fn run_once(&self, distro_id: &str, program: &[&str]) -> Result<String> {
+        let mut args = self.base_args(distro_id)?;
+        for part in program {
+            args.push((*part).into());
+        }
+        let output = self
+            .command_with(args)
+            .output()
+            .context("تشغيل الأمر جوه التوزيعة")?;
+        if !output.status.success() {
+            anyhow::bail!("الأمر فشل: {}", String::from_utf8_lossy(&output.stderr).trim());
+        }
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    }
+
+    fn command_with(&self, args: Vec<String>) -> Command {
+        let mut command = Command::new(self.proot_binary());
+        command.args(args);
+        let tmp = self.paths.base().join("tmp");
+        std::fs::create_dir_all(&tmp).ok();
+        command.env("PROOT_TMP_DIR", &tmp);
+        command.env("PROOT_NO_SECCOMP", "1");
+        command
+    }
+}

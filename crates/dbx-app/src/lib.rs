@@ -1,0 +1,221 @@
+//! واجهة DebianBox. كل الشغل الحقيقي في dbx-core، وهنا بنربط الشاشة بيه.
+
+use std::io::Read;
+use std::path::PathBuf;
+use crossbeam_channel::{unbounded, Receiver, Sender};
+use std::thread;
+
+use dbx_core::install::Stage;
+use dbx_core::{catalog, install_distro, Paths, ProotLauncher};
+use dbx_core::pty::Pty;
+
+slint::include_modules!();
+
+/// حالة التطبيق المشتركة بين الشاشة والخيوط.
+struct Shared {
+    paths: Paths,
+    input: Sender<Vec<u8>>,
+}
+
+pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<()> {
+    let paths = Paths::new(base, native_lib_dir);
+    paths.ensure_dirs().ok();
+
+    let window = MainWindow::new()?;
+    let (input_tx, input_rx) = unbounded::<Vec<u8>>();
+    let shared = std::sync::Arc::new(Shared { paths, input: input_tx });
+
+    // قائمة التوزيعات على الشاشة
+    let rows: Vec<DistroRow> = catalog()
+        .iter()
+        .map(|d| DistroRow {
+            id: d.id.into(),
+            name: d.name_ar.into(),
+            note: d.note_ar.into(),
+            size: format!("{} ميجا", d.size_kb / 1024),
+            installed: shared.paths.is_installed(d.id),
+        })
+        .collect();
+    window.set_distros(slint::ModelRc::new(slint::VecModel::from(rows)));
+
+    // التسطيب
+    {
+        let weak = window.as_weak();
+        let shared = shared.clone();
+        window.on_install(move |id| {
+            let Some(distro) = catalog().iter().find(|d| d.id == id.as_str()).copied() else {
+                return;
+            };
+            let weak = weak.clone();
+            let paths = shared.paths.clone();
+            thread::spawn(move || {
+                let progress_weak = weak.clone();
+                let result = install_distro(&paths, &distro, move |p| {
+                    let text = match p.stage {
+                        Stage::Downloading => match p.total {
+                            Some(total) => format!(
+                                "بنزّل… {} من {} ميجا",
+                                p.downloaded / 1_048_576,
+                                total / 1_048_576
+                            ),
+                            None => format!("بنزّل… {} ميجا", p.downloaded / 1_048_576),
+                        },
+                        Stage::Extracting => "بنفك الملفات…".to_string(),
+                        Stage::Finishing => "بنجهز التوزيعة…".to_string(),
+                    };
+                    let ratio = match (p.stage, p.total) {
+                        (Stage::Downloading, Some(total)) if total > 0 => {
+                            p.downloaded as f32 / total as f32
+                        }
+                        (Stage::Downloading, _) => 0.0,
+                        (Stage::Extracting, _) => 1.0,
+                        (Stage::Finishing, _) => 1.0,
+                    };
+                    let weak = progress_weak.clone();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(ui) = weak.upgrade() {
+                            ui.set_stage_text(text.into());
+                            ui.set_progress(ratio);
+                        }
+                    });
+                });
+                let weak = weak.clone();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = weak.upgrade() {
+                        match result {
+                            Ok(()) => {
+                                ui.set_progress(1.0);
+                                ui.set_stage_text("خلصت. اضغط رجوع.".into());
+                                ui.set_error_text("".into());
+                            }
+                            Err(err) => {
+                                ui.set_error_text(format!("فشل التسطيب: {err}").into());
+                                ui.set_stage_text("".into());
+                            }
+                        }
+                    }
+                });
+            });
+        });
+    }
+
+    // فتح الترمنل
+    {
+        let weak = window.as_weak();
+        let shared = shared.clone();
+        let input_rx: Receiver<Vec<u8>> = input_rx.clone();
+        window.on_open_terminal(move |id| {
+            let launcher = ProotLauncher::new(shared.paths.clone());
+            let command = match launcher.shell_command(id.as_str()) {
+                Ok(command) => command,
+                Err(err) => {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_error_text(format!("{err}").into());
+                    }
+                    return;
+                }
+            };
+            let mut pty = match Pty::spawn(command, 80, 24) {
+                Ok(pty) => pty,
+                Err(err) => {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_error_text(format!("{err}").into());
+                    }
+                    return;
+                }
+            };
+
+            if let Ok(reader) = pty.try_clone_reader() {
+                let weak = weak.clone();
+                thread::spawn(move || {
+                    let mut reader = reader;
+                    let mut buffer = [0u8; 4096];
+                    loop {
+                        match reader.read(&mut buffer) {
+                            Ok(0) | Err(_) => break,
+                            Ok(read) => {
+                                let text = String::from_utf8_lossy(&buffer[..read]).into_owned();
+                                let weak = weak.clone();
+                                let _ = slint::invoke_from_event_loop(move || {
+                                    if let Some(ui) = weak.upgrade() {
+                                        let mut current = ui.get_terminal_text().to_string();
+                                        current.push_str(&text);
+                                        if current.len() > 200_000 {
+                                            current = current.split_off(current.len() - 120_000);
+                                        }
+                                        ui.set_terminal_text(current.into());
+                                    }
+                                });
+                            }
+                        }
+                    }
+                });
+            }
+
+            // خيط الكتابة: بيستقبل اللي المستخدم بيكتبه ويبعته للطرفية.
+            let input_rx = input_rx.clone();
+            thread::spawn(move || {
+                while let Ok(data) = input_rx.recv() {
+                    if pty.write(&data).is_err() {
+                        break;
+                    }
+                }
+            });
+
+            if let Some(ui) = weak.upgrade() {
+                ui.set_screen(2);
+                ui.set_terminal_text("".into());
+            }
+        });
+    }
+
+    // إرسال سطر للترمنل
+    {
+        let shared = shared.clone();
+        window.on_send_line(move |line| {
+            let mut data = line.as_bytes().to_vec();
+            data.push(b'\n');
+            let _ = shared.input.send(data);
+        });
+    }
+
+    let weak_back = window.as_weak();
+    window.on_back(move || {
+        if let Some(ui) = weak_back.upgrade() {
+            ui.set_screen(0);
+            ui.set_error_text("".into());
+        }
+    });
+
+    window.run()?;
+    Ok(())
+}
+
+/// مجلد المكتبات الأصلية للتطبيق، اللي فيه libproot.so وlibdbx_app.so.
+///
+/// أندرويد بيمنع تشغيل أي ملف من مجلد بيانات التطبيق، فالأدوات لازم تتنفذ من هنا،
+/// والمسار بياخده من خريطة الذاكرة بتاعة العملية نفسها.
+#[cfg(target_os = "android")]
+fn native_library_dir() -> Option<PathBuf> {
+    let maps = std::fs::read_to_string("/proc/self/maps").ok()?;
+    maps.lines()
+        .filter_map(|line| line.split_whitespace().last())
+        .find(|path| path.starts_with('/') && path.ends_with("/libdbx_app.so"))
+        .and_then(|path| PathBuf::from(path).parent().map(|dir| dir.to_path_buf()))
+}
+
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub fn android_main(app: slint::android::AndroidApp) {
+    let base = app
+        .internal_data_path()
+        .unwrap_or_else(|| PathBuf::from("/data/local/tmp"));
+    let native = native_library_dir();
+    if let Err(err) = slint::android::init(app) {
+        eprintln!("DebianBox: تعذّر تشغيل الواجهة: {err}");
+        return;
+    }
+    if let Err(err) = run_ui(base, native) {
+        eprintln!("DebianBox: {err}");
+    }
+}

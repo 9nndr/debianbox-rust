@@ -1,0 +1,50 @@
+/// توزيعة واحدة معروضة على المستخدم.
+#[derive(Clone, Copy, Debug)]
+pub struct Distro {
+    pub id: &'static str,
+    /// الاسم اللي بيظهر في الواجهة.
+    pub name_ar: &'static str,
+    /// سطر صغير تحت الاسم.
+    pub note_ar: &'static str,
+    pub url: &'static str,
+    /// حجم التقريب بالكيلوبايت المضغوط.
+    pub size_kb: u32,
+    /// محتاجة تنزيل طبقة سطح مكتب بعد ما تتسطّب.
+    pub desktop_extra: bool,
+}
+
+/// التوزيعات المتاحة. كلها معمارية arm64 لأن ده اللي على التليفون.
+pub const CATALOG: &[Distro] = &[
+    Distro {
+        id: "debian",
+        name_ar: "دبيان",
+        note_ar: "أخف توزيعة، وكل الأدوات بتشتغل عليها",
+        url: "https://github.com/debuerreotype/docker-debian-artifacts/raw/dist-arm64v8/bookworm/rootfs.tar.xz",
+        size_kb: 30_000,
+        desktop_extra: true,
+    },
+    Distro {
+        id: "ubuntu",
+        name_ar: "أوبونتو",
+        note_ar: "أحدث حزم، وأثقل شوية",
+        url: "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.3-base-arm64.tar.gz",
+        size_kb: 32_000,
+        desktop_extra: true,
+    },
+    Distro {
+        id: "alpine",
+        name_ar: "ألباين",
+        note_ar: "أصغر حجم وأسرع تشغيل، أدواتها مختلفة",
+        url: "https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/aarch64/alpine-minirootfs-3.20.3-aarch64.tar.gz",
+        size_kb: 3_500,
+        desktop_extra: true,
+    },
+];
+
+pub fn catalog() -> &'static [Distro] {
+    CATALOG
+}
+
+pub fn find(id: &str) -> Option<&'static Distro> {
+    CATALOG.iter().find(|d| d.id == id)
+}

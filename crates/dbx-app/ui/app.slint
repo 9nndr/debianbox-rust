@@ -1,0 +1,240 @@
+// واجهة DebianBox: عربي بالكامل، من اليمين للشمال.
+
+import "fonts/NotoNaskhArabic-Regular.ttf";
+
+export struct DistroRow {
+    id: string,
+    name: string,
+    note: string,
+    size: string,
+    installed: bool,
+}
+
+export component MainWindow inherits Window {
+    title: "DebianBox";
+    background: #0B0F14;
+    default-font-family: "Noto Naskh Arabic";
+    width: 380px;
+    height: 780px;
+
+    in property <[DistroRow]> distros;
+    in-out property <int> screen: 0;          // 0 = التوزيعات، 1 = التسطيب، 2 = الترمنل
+    in-out property <string> stage-text: "";
+    in-out property <float> progress: 0;
+    in-out property <string> current-name: "";
+    in-out property <string> terminal-text: "";
+    in-out property <string> input-text: "";
+    in-out property <string> error-text: "";
+
+    callback install(string);
+    callback open_terminal(string);
+    callback send_line(string);
+    callback back();
+
+    VerticalLayout {
+        padding: 0;
+
+        // الشريط العلوي
+        Rectangle {
+            height: 64px;
+            background: #0F151C;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                alignment: end;
+                spacing: 10px;
+
+                Text {
+                    text: "DebianBox";
+                    color: #E8EEF6;
+                    font-size: 20px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: "لينكس على تليفونك";
+                    color: #7C8A9C;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // التوزيعات
+        if root.screen == 0 : ScrollView {
+            VerticalLayout {
+                padding: 14px;
+                spacing: 10px;
+                alignment: start;
+
+                for row in root.distros : Rectangle {
+                    height: 92px;
+                    border-radius: 14px;
+                    background: #131A22;
+                    border-width: 1px;
+                    border-color: #1E2733;
+
+                    HorizontalLayout {
+                        padding: 14px;
+                        spacing: 12px;
+                        alignment: end;
+
+                        Button {
+                            width: 92px;
+                            height: 36px;
+                            text: row.installed ? "افتح" : "ثبّت";
+                            clicked => {
+                                if (row.installed) {
+                                    root.open_terminal(row.id);
+                                } else {
+                                    root.current-name = row.name;
+                                    root.screen = 1;
+                                    root.install(row.id);
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 4px;
+
+                            Text {
+                                text: row.name;
+                                color: #E8EEF6;
+                                font-size: 16px;
+                                font-weight: 600;
+                                horizontal-alignment: right;
+                            }
+                            Text {
+                                text: row.note;
+                                color: #7C8A9C;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                                horizontal-alignment: right;
+                            }
+                            Text {
+                                text: row.size + (row.installed ? "  ·  متسطبة" : "");
+                                color: #4F7DF3;
+                                font-size: 11px;
+                                horizontal-alignment: right;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // شاشة التسطيب
+        if root.screen == 1 : VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+            alignment: center;
+
+            Text {
+                text: "بثبّت " + root.current-name;
+                color: #E8EEF6;
+                font-size: 18px;
+                font-weight: 600;
+                horizontal-alignment: right;
+            }
+            Rectangle {
+                height: 10px;
+                border-radius: 5px;
+                background: #1B2430;
+                Rectangle {
+                    width: parent.width * root.progress;
+                    height: parent.height;
+                    border-radius: 5px;
+                    background: #4F7DF3;
+                }
+            }
+            Text {
+                text: root.stage-text;
+                color: #7C8A9C;
+                font-size: 12px;
+                horizontal-alignment: right;
+            }
+            Text {
+                text: root.error-text;
+                color: #F06464;
+                font-size: 12px;
+                wrap: word-wrap;
+                horizontal-alignment: right;
+            }
+        }
+
+        // الترمنل
+        if root.screen == 2 : VerticalLayout {
+            padding: 0;
+
+            Rectangle {
+                height: 48px;
+                background: #0F151C;
+                HorizontalLayout {
+                    padding: 8px;
+                    alignment: end;
+                    spacing: 8px;
+                    Button {
+                        width: 84px;
+                        height: 32px;
+                        text: "رجوع";
+                        clicked => { root.back(); }
+                    }
+                    Text {
+                        text: "الترمنل";
+                        color: #E8EEF6;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Rectangle {
+                background: #05080B;
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 8px;
+
+                    ScrollView {
+                        Text {
+                            text: root.terminal-text;
+                            color: #C8D3E0;
+                            font-size: 12px;
+                            font-family: "monospace";
+                            wrap: word-wrap;
+                            horizontal-alignment: left;
+                            vertical-alignment: top;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        height: 42px;
+                        spacing: 8px;
+                        alignment: end;
+
+                        Button {
+                            width: 74px;
+                            height: 34px;
+                            text: "إرسال";
+                            clicked => {
+                                root.send_line(root.input-text);
+                                root.input-text = "";
+                            }
+                        }
+
+                        TextInput {
+                            height: 34px;
+                            horizontal-alignment: left;
+                            text <=> root.input-text;
+                            edited => { }
+                            accepted => {
+                                root.send_line(root.input-text);
+                                root.input-text = "";
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
