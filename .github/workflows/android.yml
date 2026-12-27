@@ -258,12 +258,14 @@ jobs:
             sleep 8
             adb exec-out screencap -p > 4-terminal.png
             # اكتب أمر جوه الترمنل
-            adb shell input tap 170 600
-            sleep 2
+            adb shell input tap 110 600
+            sleep 3
             adb shell input text "uname%s-a"
+            sleep 2
+            adb exec-out screencap -p > 5-typed.png
             adb shell input keyevent 66
-            sleep 6
-            adb exec-out screencap -p > 5-command.png
+            sleep 8
+            adb exec-out screencap -p > 6-command.png
             adb shell pidof com.anir.debianbox > pid.txt 2>&1 || echo "not running" >> pid.txt
             adb logcat -d -b crash > crash.txt 2>&1 || true
             adb logcat -d > logcat.txt 2>&1 || true
@@ -279,7 +281,8 @@ jobs:
             2-installing.png
             3-after-install.png
             4-terminal.png
-            5-command.png
+            5-typed.png
+            6-command.png
             files.txt
             logcat.txt
             crash.txt
