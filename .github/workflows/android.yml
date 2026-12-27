@@ -82,6 +82,7 @@ jobs:
           ls -l android/app/src/main/jniLibs/arm64-v8a/
           echo "--- unresolved C++ symbols (should be none):"
           nm -D --undefined-only android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so | grep "__ndk1" || echo none
+          echo "--- library size:"; ls -l android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so
 
       - name: Signing key from secrets
         env:
@@ -108,6 +109,9 @@ jobs:
           fi
           gradle wrapper --gradle-version 8.9 --no-daemon > /dev/null 2>&1 || true
           ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: APK size
+        run: ls -l android/app/build/outputs/apk/release/*.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -202,14 +206,30 @@ jobs:
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
             adb shell am start -W -n com.anir.debianbox/android.app.NativeActivity | tee start.txt
-            sleep 25
+            sleep 15
+            adb exec-out screencap -p > 1-list.png
+            # ثبّت على ألباين (تالت كارت، أصغر توزيعة)
+            adb shell input tap 86 344
+            sleep 10
+            adb exec-out screencap -p > 2-installing.png
+            sleep 60
+            adb exec-out screencap -p > 3-installed.png
+            adb shell run-as com.anir.debianbox ls -R files/distros > files.txt 2>&1 || true
+            # افتح الترمنل
+            adb shell input tap 86 344
+            sleep 8
+            adb exec-out screencap -p > 4-terminal.png
+            # اكتب أمر
+            adb shell input tap 170 600
+            sleep 2
+            adb shell input text "uname%s-a"
+            adb shell input keyevent 66
+            sleep 6
+            adb exec-out screencap -p > 5-command.png
             adb shell pidof com.anir.debianbox > pid.txt 2>&1 || echo "not running" >> pid.txt
-            adb exec-out screencap -p > shot-1.png
             adb logcat -d -b crash > crash.txt 2>&1 || true
             adb logcat -d > logcat.txt 2>&1 || true
-            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > focus.txt || true
-            cat pid.txt; cat focus.txt; cat crash.txt
-            ls -l shot-1.png
+            cat files.txt; ls -l *.png
 
       - name: Upload emulator evidence
         if: always()
@@ -217,7 +237,12 @@ jobs:
         with:
           name: emulator-evidence
           path: |
-            shot-1.png
+            1-list.png
+            2-installing.png
+            3-installed.png
+            4-terminal.png
+            5-command.png
+            files.txt
             logcat.txt
             crash.txt
             start.txt
