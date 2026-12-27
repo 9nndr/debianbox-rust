@@ -12,7 +12,7 @@ permissions:
 
 env:
   NDK_VERSION: "26.1.10909125"
-  PROOT_BASE: "https://packages.termux.dev/apt/termux-main/pool/main/p/proot/proot_5.1.107.102"
+  PROOT_DIR: "https://packages.termux.dev/apt/termux-main/pool/main/p/proot"
 
 jobs:
   apk:
@@ -47,20 +47,26 @@ jobs:
       - name: proot binaries as native libraries
         run: |
           # أندرويد بيمنع تشغيل أي ملف من مجلد بيانات التطبيق، لكن مجلد المكتبات الأصلية مسموح،
-          # فـ proot من حزم Termux بيتحط جوه الـ APK باسم libproot.so.
+          # فـ proot من حزم Termux بيتحط جوه الـ APK باسم libproot.so، والـ loader بتاعه جنبه.
           sudo apt-get update -qq
           sudo apt-get install -y -qq dpkg-dev
-          mkdir -p /tmp/proot-arm64 /tmp/proot-arm
-          curl -fsSL -o /tmp/proot-arm64.deb "${PROOT_BASE}_aarch64.deb"
-          curl -fsSL -o /tmp/proot-arm.deb "${PROOT_BASE}_arm.deb"
-          dpkg-deb -x /tmp/proot-arm64.deb /tmp/proot-arm64
-          dpkg-deb -x /tmp/proot-arm.deb /tmp/proot-arm
+          latest() { curl -fsSL "$PROOT_DIR/" | grep -o "proot_[0-9.]*_$1\.deb" | sort -V | tail -1; }
+          A64=$(latest aarch64); ARM=$(latest arm)
+          echo "proot arm64: $A64"
+          echo "proot arm:   $ARM"
+          mkdir -p /tmp/p64 /tmp/p32
+          curl -fsSL -o /tmp/p64.deb "$PROOT_DIR/$A64"
+          curl -fsSL -o /tmp/p32.deb "$PROOT_DIR/$ARM"
+          dpkg-deb -x /tmp/p64.deb /tmp/p64
+          dpkg-deb -x /tmp/p32.deb /tmp/p32
+          P=data/data/com.termux/files/usr
           mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/armeabi-v7a
-          cp /tmp/proot-arm64/data/data/com.termux/files/usr/bin/proot \
-             android/app/src/main/jniLibs/arm64-v8a/libproot.so
-          cp /tmp/proot-arm/data/data/com.termux/files/usr/bin/proot \
-             android/app/src/main/jniLibs/armeabi-v7a/libproot.so
-          chmod +x android/app/src/main/jniLibs/*/libproot.so
+          cp /tmp/p64/$P/bin/proot android/app/src/main/jniLibs/arm64-v8a/libproot.so
+          cp /tmp/p32/$P/bin/proot android/app/src/main/jniLibs/armeabi-v7a/libproot.so
+          cp /tmp/p64/$P/libexec/proot/loader android/app/src/main/jniLibs/arm64-v8a/libproot-loader.so
+          cp /tmp/p32/$P/libexec/proot/loader32 android/app/src/main/jniLibs/armeabi-v7a/libproot-loader.so
+          chmod +x android/app/src/main/jniLibs/*/*.so
+          ls -l android/app/src/main/jniLibs/*/
           file android/app/src/main/jniLibs/*/libproot.so
 
       - name: Build Rust library for Android
@@ -139,12 +145,14 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq dpkg-dev
-          curl -fsSL -o /tmp/proot-x86.deb "${PROOT_BASE}_x86_64.deb"
-          dpkg-deb -x /tmp/proot-x86.deb /tmp/proot-x86
+          X=$(curl -fsSL "$PROOT_DIR/" | grep -o "proot_[0-9.]*_x86_64\.deb" | sort -V | tail -1)
+          curl -fsSL -o /tmp/px.deb "$PROOT_DIR/$X"
+          dpkg-deb -x /tmp/px.deb /tmp/px
+          P=data/data/com.termux/files/usr
           mkdir -p android/app/src/main/jniLibs/x86_64
-          cp /tmp/proot-x86/data/data/com.termux/files/usr/bin/proot \
-             android/app/src/main/jniLibs/x86_64/libproot.so
-          chmod +x android/app/src/main/jniLibs/x86_64/libproot.so
+          cp /tmp/px/$P/bin/proot android/app/src/main/jniLibs/x86_64/libproot.so
+          cp /tmp/px/$P/libexec/proot/loader android/app/src/main/jniLibs/x86_64/libproot-loader.so
+          chmod +x android/app/src/main/jniLibs/x86_64/*.so
 
       - name: Build debug APK for the emulator
         run: |
