@@ -69,11 +69,11 @@ fn download(url: &str, to: &Path, mut on_chunk: impl FnMut(u64, Option<u64>)) ->
     if let Some(parent) = to.parent() {
         fs::create_dir_all(parent)?;
     }
-    let mut response = reqwest::blocking::get(url).context("فتح الرابط")?;
-    if !response.status().is_success() {
-        bail!("الرابط رجّع {}", response.status());
-    }
-    let total = response.content_length();
+    let response = ureq::get(url).call().context("فتح الرابط")?;
+    let total = response
+        .header("content-length")
+        .and_then(|value| value.parse::<u64>().ok());
+    let mut response = response.into_reader();
     let mut file = File::create(to)?;
     let mut buffer = vec![0u8; 64 * 1024];
     let mut written = 0u64;
