@@ -143,7 +143,9 @@ chmod +x /usr/sbin/policy-rc.d 2>/dev/null
 mkdir -p /etc/apt/apt.conf.d 2>/dev/null
 printf 'Dir::Cache::pkgcache "";\nDir::Cache::srcpkgcache "";\n' > /etc/apt/apt.conf.d/99dbx-nocache
 
-if command -v apt-get >/dev/null 2>&1; then
+if command -v xfce4-session >/dev/null 2>&1 && command -v x11vnc >/dev/null 2>&1; then
+  log "desktop already in the image"
+elif command -v apt-get >/dev/null 2>&1; then
   log "apt path"
   if [ -z "$(grep -rhs '^[[:space:]]*deb ' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null)$(grep -rhs '^URIs:' /etc/apt/sources.list.d/ 2>/dev/null)" ]; then
     . /etc/os-release 2>/dev/null
