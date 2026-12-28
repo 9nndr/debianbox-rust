@@ -247,14 +247,14 @@ jobs:
             adb wait-for-device
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb logcat -c
-            adb shell am start -W -n com.anir.debianbox/android.app.NativeActivity | tee start.txt
+            adb shell am start -W -n com.anir.linuxbox/android.app.NativeActivity | tee start.txt
             sleep 15
             adb exec-out screencap -p > 1-list.png
             # ثبّت ألباين (تالت كارت)
             adb shell input tap 86 320
             sleep 45
             adb exec-out screencap -p > 2-after-install.png
-            adb shell run-as com.anir.debianbox ls files/distros > files.txt 2>&1 || true
+            adb shell run-as com.anir.linuxbox ls files/distros > files.txt 2>&1 || true
             # سطح المكتب: الزرار التاني تحت زر الطرفية
             adb shell input tap 86 355
             sleep 20
