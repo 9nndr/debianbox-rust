@@ -95,12 +95,16 @@ jobs:
           readelf -d android/app/src/main/jniLibs/arm64-v8a/libproot.so | grep NEEDED
 
       - name: Build Rust library for Android
+        env:
+          # جداول فك الاستثناءات مش محتاجينها مع panic=abort، وبتاخد حوالي 1.5 ميجا.
+          RUSTFLAGS: "-C force-unwind-tables=no"
         run: |
           cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release -p dbx-app
-          ls -l android/app/src/main/jniLibs/arm64-v8a/
           echo "--- unresolved C++ symbols (should be none):"
           nm -D --undefined-only android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so | grep "__ndk1" || echo none
           echo "--- library size:"; ls -l android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so
+          echo "--- biggest sections:"
+          size -A android/app/src/main/jniLibs/arm64-v8a/libdbx_app.so | sort -k2 -n -r | head -8
 
       - name: Signing key from secrets
         env:
