@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.anir.debianbox"
+    namespace = "com.anir.linuxbox"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.anir.debianbox"
+        applicationId = "com.anir.linuxbox"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
