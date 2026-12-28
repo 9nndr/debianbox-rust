@@ -669,7 +669,7 @@ fn append_input(path: &std::path::Path, line: &str) {
 /// بيحوّل لمسة على الصورة لإحداثيات الشاشة (800×600) اللي جوه التوزيعة.
 fn pointer_line(x: f32, y: f32, w: f32, h: f32, kind: i32) -> Option<String> {
     if kind == 3 {
-        return Some("r".to_string());
+        return Some("click3".to_string());
     }
     if w <= 0.0 || h <= 0.0 {
         return None;
@@ -684,7 +684,7 @@ fn pointer_line(x: f32, y: f32, w: f32, h: f32, kind: i32) -> Option<String> {
     let dy = ((y - offset_y) / scale).clamp(0.0, 599.0) as i32;
     let moved = format!("m {dx} {dy}");
     Some(match kind {
-        2 => format!("{moved}\nd\nu"),
+        2 => format!("{moved}\nclick1"),
         _ => moved,
     })
 }
