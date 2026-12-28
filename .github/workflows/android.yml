@@ -288,14 +288,18 @@ jobs:
             adb shell input tap 160 300
             sleep 4
             adb exec-out screencap -p > 9-touch.png
+            # إثبات قناة سطح المكتب مباشرة (من غير واجهة التطبيق)
+            adb shell run-as com.anir.linuxbox sh -c 'echo "t echo desktop-input-works" >> files/shared/input.log; echo "k Return" >> files/shared/input.log'
+            sleep 6
+            adb exec-out screencap -p > 9b-direct.png
             # كتابة أمر جوه طرفية السطح
-            adb shell input tap 100 575
-            sleep 3
+            adb shell input tap 80 592
+            sleep 4
             adb exec-out screencap -p > 10-typed.png
             adb shell input text "uname -a"
             sleep 3
             adb exec-out screencap -p > 10b-text.png
-            adb shell input tap 205 575
+            adb shell input keyevent 66
             sleep 6
             adb exec-out screencap -p > 11-command.png
             adb shell run-as com.anir.linuxbox cat files/shared/desktop.log > desktop-log.txt 2>&1 || true
@@ -322,6 +326,7 @@ jobs:
             7-desktop-loading.png
             8-desktop.png
             9-touch.png
+            9b-direct.png
             10-typed.png
             10b-text.png
             11-command.png
