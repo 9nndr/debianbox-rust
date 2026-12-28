@@ -323,6 +323,9 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                     how = note;
                 }
                 log_to(&log_path, &format!("screen source: {how}"));
+                if let dbx_core::ScreenSource::X11(client) = &source {
+                    log_to(&log_path, &format!("x11: {}", client.describe()));
+                }
 
                 let mut frames: u32 = 0;
                 let mut polls: u32 = 0;
