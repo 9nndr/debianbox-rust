@@ -8,6 +8,7 @@ use std::thread;
 use dbx_core::install::Stage;
 use dbx_core::{catalog, install_distro, Paths, ProotLauncher};
 use dbx_core::pty::Pty;
+use dbx_core::RfbClient;
 use dbx_core::TerminalFilter;
 
 slint::include_modules!();
@@ -195,6 +196,85 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                 ui.set_screen(2);
                 ui.set_terminal_text("".into());
             }
+        });
+    }
+
+    // فتح سطح المكتب
+    {
+        let weak = window.as_weak();
+        let shared = shared.clone();
+        window.on_open_desktop(move |id| {
+            let launcher = ProotLauncher::new(shared.paths.clone());
+            let command = match launcher.desktop_command(id.as_str()) {
+                Ok(command) => command,
+                Err(err) => {
+                    eprintln!("DebianBox: تعذّر تجهيز سطح المكتب: {err}");
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_error_text(format!("{err}").into());
+                    }
+                    return;
+                }
+            };
+            if let Some(ui) = weak.upgrade() {
+                ui.set_screen(3);
+                ui.set_stage_text("بجهّز سطح المكتب…".into());
+            }
+            let weak = weak.clone();
+            thread::spawn(move || {
+                let mut child = match command.spawn() {
+                    Ok(child) => child,
+                    Err(err) => {
+                        eprintln!("DebianBox: تعذّر تشغيل سطح المكتب: {err}");
+                        return;
+                    }
+                };
+
+                // أول مرة بيتسطّب Xvfb وx11vnc جوه التوزيعة، فبنستنى السيرفر يفتح.
+                let mut client = None;
+                for _ in 0..240 {
+                    std::thread::sleep(std::time::Duration::from_secs(1));
+                    if let Ok(ready) = RfbClient::connect("127.0.0.1:5900") {
+                        client = Some(ready);
+                        break;
+                    }
+                }
+                let Some(mut client) = client else {
+                    eprintln!("DebianBox: سيرفر VNC مافتحش");
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_stage_text("سطح المكتب مافتحش.".into());
+                    }
+                    let _ = child.kill();
+                    return;
+                };
+                if let Some(ui) = weak.upgrade() {
+                    ui.set_stage_text("".into());
+                }
+
+                loop {
+                    match client.update() {
+                        Ok(frame) => {
+                            let weak = weak.clone();
+                            let _ = slint::invoke_from_event_loop(move || {
+                                if let Some(ui) = weak.upgrade() {
+                                    let buffer =
+                                        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                                            &frame.pixels,
+                                            frame.width as u32,
+                                            frame.height as u32,
+                                        );
+                                    ui.set_desktop_image(slint::Image::from_rgba8(buffer));
+                                }
+                            });
+                            std::thread::sleep(std::time::Duration::from_millis(120));
+                        }
+                        Err(err) => {
+                            eprintln!("DebianBox: انتهى سطح المكتب: {err}");
+                            break;
+                        }
+                    }
+                }
+                let _ = child.kill();
+            });
         });
     }
 
