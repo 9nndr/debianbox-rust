@@ -191,7 +191,7 @@ if command -v x11vnc >/dev/null 2>&1; then
 else
   log "x11vnc missing"
 fi
-x11vnc -display :1 -localhost -nopw -forever -shared -rfbport 5900 -noxdamage >>/root/shared/desktop.log 2>&1 &
+x11vnc -display :1 -rfbunixpath /root/shared/vnc.sock -nopw -forever -shared -noxdamage >>/root/shared/desktop.log 2>&1 &
 sleep 2
 if command -v x11vnc >/dev/null 2>&1; then
   log "ready"
