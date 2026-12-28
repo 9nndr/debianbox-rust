@@ -24,9 +24,11 @@ export component MainWindow inherits Window {
     in-out property <string> terminal-text: "";
     in-out property <string> input-text: "";
     in-out property <string> error-text: "";
+    in-out property <image> desktop-image;
 
     callback install(string);
     callback open_terminal(string);
+    callback open_desktop(string);
     callback send_line(string);
     callback back();
 
@@ -78,18 +80,28 @@ export component MainWindow inherits Window {
                         spacing: 12px;
                         alignment: end;
 
-                        Button {
-                            width: 92px;
-                            height: 36px;
-                            text: row.installed ? "افتح" : "ثبّت";
-                            clicked => {
-                                if (row.installed) {
-                                    root.open_terminal(row.id);
-                                } else {
-                                    root.current-name = row.name;
-                                    root.screen = 1;
-                                    root.install(row.id);
+                        VerticalLayout {
+                            width: 100px;
+                            spacing: 6px;
+                            alignment: center;
+
+                            Button {
+                                height: 32px;
+                                text: row.installed ? "الطرفية" : "ثبّت";
+                                clicked => {
+                                    if (row.installed) {
+                                        root.open_terminal(row.id);
+                                    } else {
+                                        root.current-name = row.name;
+                                        root.screen = 1;
+                                        root.install(row.id);
+                                    }
                                 }
+                            }
+                            if row.installed : Button {
+                                height: 32px;
+                                text: "سطح المكتب";
+                                clicked => { root.open_desktop(row.id); }
                             }
                         }
 
@@ -165,6 +177,45 @@ export component MainWindow inherits Window {
                 height: 38px;
                 text: "رجوع";
                 clicked => { root.back(); }
+            }
+        }
+
+        // سطح المكتب
+        if root.screen == 3 : VerticalLayout {
+            padding: 0;
+
+            Rectangle {
+                height: 48px;
+                background: #0F151C;
+                HorizontalLayout {
+                    padding: 8px;
+                    alignment: end;
+                    spacing: 8px;
+                    Button {
+                        width: 84px;
+                        height: 32px;
+                        text: "رجوع";
+                        clicked => { root.back(); }
+                    }
+                    Text {
+                        text: "سطح المكتب";
+                        color: #E8EEF6;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            Image {
+                source: root.desktop-image;
+                image-fit: contain;
+            }
+
+            Text {
+                text: root.stage-text;
+                color: #7C8A9C;
+                font-size: 12px;
+                horizontal-alignment: right;
             }
         }
 
