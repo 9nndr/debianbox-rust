@@ -249,8 +249,13 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
                 // أول مرة بيتسطّب Xvfb وx11vnc جوه التوزيعة، فبنستنى السيرفر يفتح.
                 let mut client = None;
-                for _ in 0..240 {
+                for tick in 0..1800 {
                     std::thread::sleep(std::time::Duration::from_secs(1));
+                    if tick % 30 == 0 {
+                        if let Some(ui) = weak.upgrade() {
+                            ui.set_stage_text(format!("بجهّز سطح المكتب… {} ث", tick).into());
+                        }
+                    }
                     if let Ok(ready) = RfbClient::connect("127.0.0.1:5900") {
                         client = Some(ready);
                         break;
