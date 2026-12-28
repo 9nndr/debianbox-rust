@@ -329,6 +329,33 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
         });
     }
 
+    // إدخال سطح المكتب: اللمس والكتابة بيروحوا كأوامر لـ xdotool جوه التوزيعة.
+    {
+        let shared = shared.clone();
+        let input_path = shared.paths.base().join("shared").join("input.log");
+        window.on_pointer(move |x, y, w, h, kind| {
+            if let Some(line) = pointer_line(x, y, w, h, kind) {
+                append_input(&input_path, &line);
+            }
+        });
+    }
+
+    {
+        let shared = shared.clone();
+        let input_path = shared.paths.base().join("shared").join("input.log");
+        let weak = window.as_weak();
+        window.on_desktop_key(move |text| {
+            let text = text.to_string();
+            if !text.trim().is_empty() {
+                append_input(&input_path, &format!("t {text}"));
+            }
+            append_input(&input_path, "k Return");
+            if let Some(ui) = weak.upgrade() {
+                ui.set_desktop_input("".into());
+            }
+        });
+    }
+
     // إرسال سطر للترمنل
     {
         let shared = shared.clone();
@@ -625,6 +652,42 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
     window.run()?;
     Ok(())
+}
+
+
+/// بيكتب أمر واحد لقناة إدخال سطح المكتب.
+fn append_input(path: &std::path::Path, line: &str) {
+    use std::io::Write;
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(file, "{line}");
+    }
+}
+
+/// بيحوّل لمسة على الصورة لإحداثيات الشاشة (800×600) اللي جوه التوزيعة.
+fn pointer_line(x: f32, y: f32, w: f32, h: f32, kind: i32) -> Option<String> {
+    if kind == 3 {
+        return Some("r".to_string());
+    }
+    if w <= 0.0 || h <= 0.0 {
+        return None;
+    }
+    let scale = (w / 800.0).min(h / 600.0);
+    if scale <= 0.0 {
+        return None;
+    }
+    let offset_x = (w - 800.0 * scale) / 2.0;
+    let offset_y = (h - 600.0 * scale) / 2.0;
+    let dx = ((x - offset_x) / scale).clamp(0.0, 799.0) as i32;
+    let dy = ((y - offset_y) / scale).clamp(0.0, 599.0) as i32;
+    let moved = format!("m {dx} {dy}");
+    Some(match kind {
+        1 => format!("{moved}\nd"),
+        2 => "u".to_string(),
+        _ => moved,
+    })
 }
 
 /// يكتب سطر في ملف اللوج المشترك، عشان مخرجات Rust ما بتوصلش للّوج على أندرويد.
