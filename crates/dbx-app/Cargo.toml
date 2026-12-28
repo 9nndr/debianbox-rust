@@ -17,6 +17,8 @@ crossbeam-channel = "0.5"
 # كل هدف بياخد الواجهة الخلفية بتاعته لوحده عشان ما يتجمّعوش مع بعض.
 [target.'cfg(target_os = "android")'.dependencies]
 slint = { version = "=1.13.0", default-features = false, features = ["std", "backend-android-activity-06", "renderer-femtovg", "compat-1-2"] }
+# النداء على ShizukuBridge في Kotlin
+jni = "0.21"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 slint = { version = "=1.13.0", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "compat-1-2"] }
