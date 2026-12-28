@@ -777,38 +777,193 @@ export component MainWindow inherits Window {
                 }
             }
 
-            HorizontalLayout {
-                height: 46px;
-                padding: 6px;
-                spacing: 6px;
-                alignment: end;
+            Text {
+                text: root.desktop-input;
+                color: Theme.muted;
+                font-size: 11px * Theme.scale;
+                horizontal-alignment: left;
+                wrap: no-wrap;
+                height: 16px;
+            }
 
-                DbxButton {
-                    width: 58px;
-                    height: 34px;
-                    text: "إرسال";
-                    clicked => { root.desktop_key(root.desktop-input); }
-                }
-                DbxButton {
-                    width: 58px;
-                    height: 34px;
-                    text: "زر يمين";
-                    clicked => { root.pointer(-1, -1, 0, 0, 3); }
-                }
-                Rectangle {
-                    height: 34px;
-                    border-radius: 8px;
-                    background: Theme.surface;
-                    border-width: 1px;
-                    border-color: Theme.line;
+            VerticalLayout {
+                spacing: 3px;
+                padding: 4px;
 
-                    TextInput {
-                        width: parent.width - 12px;
-                        height: 34px;
-                        color: Theme.text;
-                        text <=> root.desktop-input;
-                        horizontal-alignment: left;
-                        accepted => { root.desktop_key(root.desktop-input); }
+                HorizontalLayout {
+                    spacing: 2px;
+                    DbxButton {
+                        height: 30px;
+                        text: "q";
+                        clicked => { root.desktop-input += "q"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "w";
+                        clicked => { root.desktop-input += "w"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "e";
+                        clicked => { root.desktop-input += "e"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "r";
+                        clicked => { root.desktop-input += "r"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "t";
+                        clicked => { root.desktop-input += "t"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "y";
+                        clicked => { root.desktop-input += "y"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "u";
+                        clicked => { root.desktop-input += "u"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "i";
+                        clicked => { root.desktop-input += "i"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "o";
+                        clicked => { root.desktop-input += "o"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "p";
+                        clicked => { root.desktop-input += "p"; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 2px;
+                    DbxButton {
+                        height: 30px;
+                        text: "a";
+                        clicked => { root.desktop-input += "a"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "s";
+                        clicked => { root.desktop-input += "s"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "d";
+                        clicked => { root.desktop-input += "d"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "f";
+                        clicked => { root.desktop-input += "f"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "g";
+                        clicked => { root.desktop-input += "g"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "h";
+                        clicked => { root.desktop-input += "h"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "j";
+                        clicked => { root.desktop-input += "j"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "k";
+                        clicked => { root.desktop-input += "k"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "l";
+                        clicked => { root.desktop-input += "l"; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 2px;
+                    DbxButton {
+                        height: 30px;
+                        text: "z";
+                        clicked => { root.desktop-input += "z"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "x";
+                        clicked => { root.desktop-input += "x"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "c";
+                        clicked => { root.desktop-input += "c"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "v";
+                        clicked => { root.desktop-input += "v"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "b";
+                        clicked => { root.desktop-input += "b"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "n";
+                        clicked => { root.desktop-input += "n"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "m";
+                        clicked => { root.desktop-input += "m"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "-";
+                        clicked => { root.desktop-input += "-"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: ".";
+                        clicked => { root.desktop-input += "."; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 2px;
+                    DbxButton {
+                        height: 30px;
+                        text: "مسافة";
+                        clicked => { root.desktop-input += " "; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "/";
+                        clicked => { root.desktop-input += "/"; }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "⌫";
+                        clicked => {
+                            if (root.desktop-input != "") {
+                                root.desktop-input = root.desktop-input.substring(0, root.desktop-input.length - 1);
+                            }
+                        }
+                    }
+                    DbxButton {
+                        height: 30px;
+                        text: "إرسال";
+                        clicked => { root.desktop_key(root.desktop-input); }
                     }
                 }
             }
