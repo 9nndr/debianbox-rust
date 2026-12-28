@@ -192,13 +192,13 @@ if command -v xdotool >/dev/null 2>&1; then
   log "input channel on"
   (
     tail -n 0 -f /root/shared/input.log 2>/dev/null | while IFS= read -r line; do
+      echo "input: $line" >> /root/shared/desktop.log
       case "$line" in
-        "m "*) xdotool mousemove ${line#m } >/dev/null 2>&1 ;;
-        "d") xdotool mousedown 1 >/dev/null 2>&1 ;;
-        "u") xdotool mouseup 1 >/dev/null 2>&1 ;;
-        "r") xdotool click 3 >/dev/null 2>&1 ;;
-        "t "*) xdotool type --delay 40 -- "${line#t }" >/dev/null 2>&1 ;;
-        "k "*) xdotool key -- "${line#k }" >/dev/null 2>&1 ;;
+        "m "*) xdotool mousemove ${line#m } 2>&1 | tail -1 >> /root/shared/desktop.log ;;
+        "click1") xdotool click 1 2>&1 | tail -1 >> /root/shared/desktop.log ;;
+        "click3") xdotool click 3 2>&1 | tail -1 >> /root/shared/desktop.log ;;
+        "t "*) xdotool type --delay 60 -- "${line#t }" 2>&1 | tail -1 >> /root/shared/desktop.log ;;
+        "k "*) xdotool key -- "${line#k }" 2>&1 | tail -1 >> /root/shared/desktop.log ;;
       esac
     done
   ) &
