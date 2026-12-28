@@ -62,6 +62,18 @@ impl ProotLauncher {
         Ok(args)
     }
 
+    /// أمر بيجهّز سطح المكتب جوه التوزيعة: شاشة X وهمية، مدير نوافذ، وسيرفر VNC.
+    ///
+    /// التسطيب بيحصل أول مرة بس، وبعده بيتشغّل اللي موجود. السكربت بيفضل عايش
+    /// طول ما الشاشة شغالة، فقتله بيقفل السطح كله.
+    pub fn desktop_command(&self, distro_id: &str) -> Result<Command> {
+        let mut args = self.base_args(distro_id)?;
+        args.push("/bin/sh".into());
+        args.push("-c".into());
+        args.push(DESKTOP_SCRIPT.into());
+        Ok(self.command_with(args))
+    }
+
     /// أمر صدفة تفاعلية جوه التوزيعة.
     pub fn shell_command(&self, distro_id: &str) -> Result<Command> {
         let mut args = self.base_args(distro_id)?;
@@ -102,3 +114,23 @@ impl ProotLauncher {
         command
     }
 }
+
+/// بيجهّز ويشغّل سطح مكتب بسيط جوه التوزيعة.
+const DESKTOP_SCRIPT: &str = r#"
+set -e
+if command -v apk >/dev/null 2>&1; then
+  apk add --no-cache xvfb x11vnc openbox xterm >/dev/null 2>&1 || true
+elif command -v apt-get >/dev/null 2>&1; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update >/dev/null 2>&1 || true
+  apt-get install -y xvfb x11vnc openbox xterm >/dev/null 2>&1 || true
+fi
+export DISPLAY=:1
+Xvfb :1 -screen 0 800x600x24 -nolisten tcp &
+XVFB=$!
+sleep 2
+openbox >/dev/null 2>&1 &
+xterm -geometry 90x28 >/dev/null 2>&1 &
+x11vnc -display :1 -nopw -forever -shared -rfbport 5900 -quiet -noxdamage >/dev/null 2>&1 &
+wait $XVFB
+"#;
