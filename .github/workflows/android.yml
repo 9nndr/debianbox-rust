@@ -289,13 +289,13 @@ jobs:
             sleep 4
             adb exec-out screencap -p > 9-touch.png
             # كتابة أمر جوه طرفية السطح
-            adb shell input tap 120 597
+            adb shell input tap 100 575
             sleep 3
             adb exec-out screencap -p > 10-typed.png
             adb shell input text "uname -a"
             sleep 3
             adb exec-out screencap -p > 10b-text.png
-            adb shell input tap 205 597
+            adb shell input tap 205 575
             sleep 6
             adb exec-out screencap -p > 11-command.png
             adb shell run-as com.anir.linuxbox cat files/shared/desktop.log > desktop-log.txt 2>&1 || true
