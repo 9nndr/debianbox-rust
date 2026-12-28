@@ -252,14 +252,14 @@ jobs:
             adb exec-out screencap -p > 1-list.png
             # ثبّت ألباين (تالت كارت)
             adb shell input tap 86 140
-            sleep 45
+            sleep 90
             adb exec-out screencap -p > 2-after-install.png
             adb shell run-as com.anir.linuxbox ls files/distros > files.txt 2>&1 || true
             # سطح المكتب: الزرار التاني تحت زر الطرفية
             adb shell input tap 86 161
-            sleep 30
+            sleep 60
             adb exec-out screencap -p > 3-desktop-loading.png
-            sleep 300
+            sleep 540
             adb exec-out screencap -p > 4-desktop.png
             adb logcat -d -b crash > crash.txt 2>&1 || true
             adb logcat -d > logcat.txt 2>&1 || true
