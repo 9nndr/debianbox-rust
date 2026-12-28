@@ -12,7 +12,7 @@ export struct DistroRow {
 }
 
 // ألوان التطبيق وحجم الخط في مكان واحد، عشان الثيم يتغيّر من الإعدادات.
-global Theme {
+export global Theme {
     in-out property <bool> light: false;
     in-out property <float> scale: 1.0;
     out property <color> bg: light ? #F2F4F7 : #0E1116;
