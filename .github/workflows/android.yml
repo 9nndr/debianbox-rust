@@ -242,7 +242,7 @@ jobs:
           target: default
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -partition-size 4096
           script: |
             adb wait-for-device
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
@@ -274,8 +274,9 @@ jobs:
             adb exec-out screencap -p > 5-store.png
             # تثبيت صورة سطح المكتب (تاني كارت)
             adb shell input tap 85 250
-            sleep 240
+            sleep 420
             adb exec-out screencap -p > 6-install.png
+            adb shell run-as com.anir.linuxbox df -h files 2>&1 | head -3 >> files.txt || true
             adb shell run-as com.anir.linuxbox ls files/distros > files.txt 2>&1 || true
             # سطح المكتب من الكارت التاني
             adb shell input tap 77 262
