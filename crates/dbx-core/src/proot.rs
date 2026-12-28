@@ -134,7 +134,7 @@ printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d 2>/dev/null
 chmod +x /usr/sbin/policy-rc.d 2>/dev/null
 # جوه proot ملفات كاش apt بتفشل في rename، فبنطفيها خالص.
 mkdir -p /etc/apt/apt.conf.d 2>/dev/null
-printf 'APT::Cache::pkgcache "";\nAPT::Cache::srcpkgcache "";\n' > /etc/apt/apt.conf.d/99dbx-nocache
+printf 'Dir::Cache::pkgcache "";\nDir::Cache::srcpkgcache "";\n' > /etc/apt/apt.conf.d/99dbx-nocache
 
 if command -v apt-get >/dev/null 2>&1; then
   log "apt path"
@@ -150,7 +150,7 @@ if command -v apt-get >/dev/null 2>&1; then
   fi
   apt-get update -o Acquire::Retries=3 2>&1 | tail -3
   apt-get install -y -o Dpkg::Options::=--force-confold -o Dpkg::Use-Pty=0 --no-install-recommends \
-    xvfb x11vnc dbus dbus-x11 xfce4-session xfwm4 xfce4-panel xfce4-settings xfce4-terminal thunar fonts-dejavu-core 2>&1 | tail -8
+    xvfb x11vnc dbus dbus-x11 xfce4-session xfwm4 xfce4-panel xfce4-settings xfce4-terminal thunar fonts-dejavu-core 2>&1 | tail -25
   log "apt done"
 elif command -v apk >/dev/null 2>&1; then
   log "apk path"
