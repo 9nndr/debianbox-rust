@@ -267,7 +267,7 @@ export component MainWindow inherits Window {
                     font-size: 12px * Theme.scale;
                     vertical-alignment: center;
                 }
-                if root.screen == 0 || root.screen == 6 || root.screen == 7 : DbxDbxButton {
+                if root.screen == 0 || root.screen == 6 || root.screen == 7 : DbxButton {
                     width: 84px;
                     height: 30px;
                     text: "رجوع";
@@ -300,7 +300,7 @@ export component MainWindow inherits Window {
                             spacing: 6px;
                             alignment: center;
 
-                            DbxDbxButton {
+                            DbxButton {
                                 height: 32px;
                                 text: row.installed ? "الطرفية" : "ثبّت";
                                 clicked => {
@@ -313,7 +313,7 @@ export component MainWindow inherits Window {
                                     }
                                 }
                             }
-                            if row.installed : DbxDbxButton {
+                            if row.installed : DbxButton {
                                 height: 32px;
                                 text: "سطح المكتب";
                                 clicked => { root.open_desktop(row.id); }
@@ -411,7 +411,7 @@ export component MainWindow inherits Window {
                     padding: 8px;
                     alignment: end;
                     spacing: 8px;
-                    DbxDbxButton {
+                    DbxButton {
                         width: 84px;
                         height: 32px;
                         text: "رجوع";
@@ -439,7 +439,7 @@ export component MainWindow inherits Window {
                         wrap: word-wrap;
                         horizontal-alignment: right;
                     }
-                    DbxDbxButton {
+                    DbxButton {
                         height: 38px;
                         text: "اطلب الصلاحية من شيزوكو";
                         clicked => { root.shizuku_request(); }
@@ -452,12 +452,12 @@ export component MainWindow inherits Window {
                         font-weight: 600;
                         horizontal-alignment: right;
                     }
-                    DbxDbxButton {
+                    DbxButton {
                         height: 40px;
                         text: "امنع التطبيقات من الشغل في الخلفية";
                         clicked => { root.bg_run(0); }
                     }
-                    DbxDbxButton {
+                    DbxButton {
                         height: 40px;
                         text: "سماح للكل بالشغل في الخلفية";
                         clicked => { root.bg_run(1); }
@@ -470,12 +470,12 @@ export component MainWindow inherits Window {
                         font-weight: 600;
                         horizontal-alignment: right;
                     }
-                    DbxDbxButton {
+                    DbxButton {
                         height: 40px;
                         text: "امنع بيانات الخلفية عن التطبيقات";
                         clicked => { root.bg_run(2); }
                     }
-                    DbxDbxButton {
+                    DbxButton {
                         height: 40px;
                         text: "سماح للكل ببيانات الخلفية";
                         clicked => { root.bg_run(3); }
@@ -510,7 +510,7 @@ export component MainWindow inherits Window {
                     padding: 8px;
                     alignment: end;
                     spacing: 8px;
-                    DbxDbxButton {
+                    DbxButton {
                         width: 84px;
                         height: 32px;
                         text: "رجوع";
@@ -538,7 +538,7 @@ export component MainWindow inherits Window {
                         font-weight: 600;
                         horizontal-alignment: right;
                     }
-                    DbxDbxButton {
+                    DbxButton {
                         height: 40px;
                         text: Theme.light ? "خلّيه غامق" : "خلّيه فاتح";
                         clicked => { root.toggle_theme(); }
@@ -553,17 +553,17 @@ export component MainWindow inherits Window {
                     }
                     HorizontalLayout {
                         spacing: 8px;
-                        DbxDbxButton {
+                        DbxButton {
                             height: 40px;
                             text: "صغير";
                             clicked => { root.set_font(0); }
                         }
-                        DbxDbxButton {
+                        DbxButton {
                             height: 40px;
                             text: "وسط";
                             clicked => { root.set_font(1); }
                         }
-                        DbxDbxButton {
+                        DbxButton {
                             height: 40px;
                             text: "كبير";
                             clicked => { root.set_font(2); }
@@ -584,7 +584,7 @@ export component MainWindow inherits Window {
                         wrap: word-wrap;
                         horizontal-alignment: right;
                     }
-                    DbxDbxButton {
+                    DbxButton {
                         height: 40px;
                         text: "اطلب صلاحية شيزوكو";
                         clicked => { root.shizuku_request(); }
@@ -626,7 +626,7 @@ export component MainWindow inherits Window {
                     padding: 8px;
                     alignment: end;
                     spacing: 8px;
-                    DbxDbxButton {
+                    DbxButton {
                         width: 84px;
                         height: 32px;
                         text: "رجوع";
@@ -654,17 +654,17 @@ export component MainWindow inherits Window {
                         wrap: word-wrap;
                         horizontal-alignment: right;
                     }
-                    DbxDbxButton {
+                    DbxButton {
                         height: 40px;
                         text: "اعمل نسخة احتياطية";
                         clicked => { root.backup_now(); }
                     }
-                    DbxDbxButton {
+                    DbxButton {
                         height: 40px;
                         text: "دوّر على النسخ في التنزيلات";
                         clicked => { root.backup_scan(); }
                     }
-                    DbxDbxButton {
+                    DbxButton {
                         height: 40px;
                         text: "استرجع آخر نسخة";
                         clicked => { root.backup_restore(); }
@@ -725,7 +725,7 @@ export component MainWindow inherits Window {
                 wrap: word-wrap;
                 horizontal-alignment: right;
             }
-            DbxDbxButton {
+            DbxButton {
                 width: 110px;
                 height: 38px;
                 text: "رجوع";
@@ -744,7 +744,7 @@ export component MainWindow inherits Window {
                     padding: 8px;
                     alignment: end;
                     spacing: 8px;
-                    DbxDbxButton {
+                    DbxButton {
                         width: 84px;
                         height: 32px;
                         text: "رجوع";
@@ -783,7 +783,7 @@ export component MainWindow inherits Window {
                     padding: 8px;
                     alignment: end;
                     spacing: 8px;
-                    DbxDbxButton {
+                    DbxButton {
                         width: 84px;
                         height: 32px;
                         text: "رجوع";
@@ -821,7 +821,7 @@ export component MainWindow inherits Window {
                         spacing: 8px;
                         alignment: end;
 
-                        DbxDbxButton {
+                        DbxButton {
                             width: 74px;
                             height: 34px;
                             text: "إرسال";
