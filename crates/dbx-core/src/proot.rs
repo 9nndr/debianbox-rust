@@ -132,6 +132,9 @@ fi
 # نمنع أي حزمة تحاول تشغّل خدمة وقت التسطيب.
 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d 2>/dev/null
 chmod +x /usr/sbin/policy-rc.d 2>/dev/null
+# جوه proot ملفات كاش apt بتفشل في rename، فبنطفيها خالص.
+mkdir -p /etc/apt/apt.conf.d 2>/dev/null
+printf 'APT::Cache::pkgcache "";\nAPT::Cache::srcpkgcache "";\n' > /etc/apt/apt.conf.d/99dbx-nocache
 
 if command -v apt-get >/dev/null 2>&1; then
   log "apt path"
@@ -146,7 +149,7 @@ if command -v apt-get >/dev/null 2>&1; then
     fi
   fi
   apt-get update -o Acquire::Retries=3 2>&1 | tail -3
-  apt-get install -y -o Dpkg::Options::=--force-confold --no-install-recommends \
+  apt-get install -y -o Dpkg::Options::=--force-confold -o Dpkg::Use-Pty=0 --no-install-recommends \
     xvfb x11vnc dbus dbus-x11 xfce4-session xfwm4 xfce4-panel xfce4-settings xfce4-terminal thunar fonts-dejavu-core 2>&1 | tail -8
   log "apt done"
 elif command -v apk >/dev/null 2>&1; then
@@ -181,6 +184,12 @@ else
 fi
 x11vnc -display :1 -localhost -nopw -forever -shared -rfbport 5900 -quiet -noxdamage >/dev/null 2>&1 &
 sleep 2
-log "ready"
+if command -v x11vnc >/dev/null 2>&1; then
+  log "ready"
+else
+  log "FAILED: x11vnc مش متسطّب، سطح المكتب مش هيفتح"
+  kill $XVFB 2>/dev/null
+  exit 1
+fi
 wait $XVFB
 "#;
