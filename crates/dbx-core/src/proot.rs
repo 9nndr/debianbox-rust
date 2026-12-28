@@ -117,32 +117,66 @@ impl ProotLauncher {
 
 /// بيجهّز ويشغّل سطح مكتب بسيط جوه التوزيعة.
 const DESKTOP_SCRIPT: &str = r#"
-set -e
-if command -v apk >/dev/null 2>&1; then
-  echo "desktop: apk packages"
-  apk add --no-cache xorg-server-xvfb x11vnc xfce4 xfce4-terminal dbus 2>&1 | tail -5 || true
-elif command -v apt-get >/dev/null 2>&1; then
-  echo "desktop: apt packages"
-  export DEBIAN_FRONTEND=noninteractive
-  apt-get update 2>&1 | tail -3 || true
-  apt-get install -y xvfb x11vnc xfce4 xfce4-terminal dbus-x11 2>&1 | tail -5 || true
+export DEBIAN_FRONTEND=noninteractive
+log() { echo "desktop: $*"; }
+
+# جوه proot مفيش systemd، و/etc/resolv.conf ممكن يكون فاضي فالتنزيل بيفشل.
+if [ ! -s /etc/resolv.conf ]; then
+  printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > /etc/resolv.conf
+  log "wrote resolv.conf"
 fi
+# نمنع أي حزمة تحاول تشغّل خدمة وقت التسطيب.
+printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d 2>/dev/null
+chmod +x /usr/sbin/policy-rc.d 2>/dev/null
+
+if command -v apt-get >/dev/null 2>&1; then
+  log "apt path"
+  if [ -z "$(grep -rhs '^[[:space:]]*deb ' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null)$(grep -rhs '^URIs:' /etc/apt/sources.list.d/ 2>/dev/null)" ]; then
+    . /etc/os-release 2>/dev/null
+    CODE=${VERSION_CODENAME:-bookworm}
+    log "adding apt sources for ${ID:-debian} $CODE"
+    if [ "${ID:-debian}" = "ubuntu" ]; then
+      printf 'Types: deb\nURIs: http://archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-security\nComponents: main universe restricted multiverse\n' "$CODE" "$CODE" "$CODE" > /etc/apt/sources.list.d/dbx.sources
+    else
+      printf 'deb http://deb.debian.org/debian %s main contrib non-free non-free-firmware\ndeb http://deb.debian.org/debian %s-updates main\ndeb http://security.debian.org/debian-security %s-security main\n' "$CODE" "$CODE" "$CODE" > /etc/apt/sources.list
+    fi
+  fi
+  apt-get update -o Acquire::Retries=3 2>&1 | tail -3
+  apt-get install -y -o Dpkg::Options::=--force-confold --no-install-recommends \
+    xvfb x11vnc dbus dbus-x11 xfce4-session xfwm4 xfce4-panel xfce4-settings xfce4-terminal thunar fonts-dejavu-core 2>&1 | tail -8
+  log "apt done"
+elif command -v apk >/dev/null 2>&1; then
+  log "apk path"
+  apk add --no-cache xorg-server-xvfb x11vnc dbus xfce4-session xfwm4 xfce4-panel xfce4-settings xfce4-terminal thunar font-dejavu 2>&1 | tail -8
+  log "apk done"
+fi
+
 export DISPLAY=:1
-command -v Xvfb || echo "desktop: Xvfb missing"
-Xvfb :1 -screen 0 800x600x24 -nolisten tcp &
+Xvfb :1 -screen 0 800x600x24 -nolisten tcp >/dev/null 2>&1 &
 XVFB=$!
-sleep 2
+sleep 3
 if command -v xfce4-session >/dev/null 2>&1; then
-  echo "desktop: xfce4-session"
-  dbus-run-session -- xfce4-session &
+  log "xfce4-session ok"
+  if command -v dbus-run-session >/dev/null 2>&1; then
+    dbus-run-session -- xfce4-session >/dev/null 2>&1 &
+  else
+    log "dbus-run-session missing"
+    xfce4-session >/dev/null 2>&1 &
+  fi
 else
-  echo "desktop: openbox fallback"
-  openbox &
-  xterm -geometry 90x28 &
+  log "xfce4-session missing"
+  if command -v openbox >/dev/null 2>&1; then
+    openbox >/dev/null 2>&1 &
+  fi
 fi
-command -v x11vnc || echo "desktop: x11vnc missing"
-x11vnc -display :1 -nopw -forever -shared -rfbport 5900 -quiet -noxdamage &
-sleep 1
-echo "desktop: ready"
+sleep 4
+if command -v x11vnc >/dev/null 2>&1; then
+  log "x11vnc ok"
+else
+  log "x11vnc missing"
+fi
+x11vnc -display :1 -localhost -nopw -forever -shared -rfbport 5900 -quiet -noxdamage >/dev/null 2>&1 &
+sleep 2
+log "ready"
 wait $XVFB
 "#;
