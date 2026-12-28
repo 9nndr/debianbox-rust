@@ -336,8 +336,8 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
     let settings = std::sync::Arc::new(std::sync::Mutex::new(Settings::load(&settings_file)));
     {
         let guard = settings.lock().unwrap();
-        window.set_light_theme(guard.light);
-        window.set_font_scale(guard.font_scale());
+        window.global::<Theme>().set_light(guard.light);
+        window.global::<Theme>().set_scale(guard.font_scale());
     }
     window.set_version_text(env!("CARGO_PKG_VERSION").into());
 
@@ -353,8 +353,8 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                 (guard.light, guard.font_scale())
             };
             if let Some(ui) = weak.upgrade() {
-                ui.set_light_theme(light);
-                ui.set_font_scale(scale);
+                ui.global::<Theme>().set_light(light);
+                ui.global::<Theme>().set_scale(scale);
             }
         });
     }
@@ -371,8 +371,8 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                 (guard.light, guard.font_scale())
             };
             if let Some(ui) = weak.upgrade() {
-                ui.set_light_theme(light);
-                ui.set_font_scale(scale);
+                ui.global::<Theme>().set_light(light);
+                ui.global::<Theme>().set_scale(scale);
             }
         });
     }
