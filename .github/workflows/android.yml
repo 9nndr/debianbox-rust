@@ -256,15 +256,17 @@ jobs:
             adb exec-out screencap -p > 2-store.png
             # أول كارت: ثبّت أوبونتو
             adb shell input tap 85 140
-            sleep 150
+            sleep 200
             adb exec-out screencap -p > 3-install.png
             adb shell run-as com.anir.linuxbox ls files/distros > files.txt 2>&1 || true
-            # سطح المكتب من الكارت الأول
-            adb shell input tap 77 79
+            # سطح المكتب من الكارت الأول (الزرار التاني)
+            adb shell input tap 77 160
             sleep 120
             adb exec-out screencap -p > 4-desktop-loading.png
             sleep 600
             adb exec-out screencap -p > 5-desktop.png
+            adb shell run-as com.anir.linuxbox cat files/shared/desktop.log > desktop-log.txt 2>&1 || true
+            tail -40 desktop-log.txt || true
             adb logcat -d -b crash > crash.txt 2>&1 || true
             adb logcat -d > logcat.txt 2>&1 || true
             grep -i "DebianBox:" logcat.txt | tail -20 || true
@@ -281,6 +283,7 @@ jobs:
             3-install.png
             4-desktop-loading.png
             5-desktop.png
+            desktop-log.txt
             files.txt
             logcat.txt
             crash.txt
