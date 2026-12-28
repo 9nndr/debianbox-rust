@@ -186,6 +186,29 @@ else
   fi
 fi
 sleep 4
+# قناة الإدخال: التطبيق بيكتب أوامر في الملف، والمساعد بينفّذها بـ xdotool.
+: > /root/shared/input.log 2>/dev/null
+if command -v xdotool >/dev/null 2>&1; then
+  log "input channel on"
+  (
+    tail -n 0 -f /root/shared/input.log 2>/dev/null | while IFS= read -r line; do
+      case "$line" in
+        "m "*) xdotool mousemove ${line#m } >/dev/null 2>&1 ;;
+        "d") xdotool mousedown 1 >/dev/null 2>&1 ;;
+        "u") xdotool mouseup 1 >/dev/null 2>&1 ;;
+        "r") xdotool click 3 >/dev/null 2>&1 ;;
+        "t "*) xdotool type --delay 40 -- "${line#t }" >/dev/null 2>&1 ;;
+        "k "*) xdotool key -- "${line#k }" >/dev/null 2>&1 ;;
+      esac
+    done
+  ) &
+else
+  log "xdotool missing"
+fi
+# نافذة طرفية جوه السطح عشان يبان إن الكتابة بتوصل.
+if command -v xfce4-terminal >/dev/null 2>&1; then
+  ( sleep 5; xfce4-terminal --geometry=80x24 >/dev/null 2>&1 ) &
+fi
 sleep 2
 if [ -e /root/shared/Xvfb_screen0 ]; then
   log "ready"
