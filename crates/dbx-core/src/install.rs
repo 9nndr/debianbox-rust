@@ -47,7 +47,7 @@ pub fn install_distro(
     .with_context(|| format!("تنزيل {}", distro.name_ar))?;
 
     on_progress(InstallProgress { downloaded: 0, total: None, stage: Stage::Extracting });
-    extract(&tmp, &staging).with_context(|| format!("فك {}", distro.name_ar))?;
+    extract_archive(&tmp, &staging).with_context(|| format!("فك {}", distro.name_ar))?;
 
     let mut marker = File::create(staging.join(".dbx-ready"))?;
     writeln!(marker, "{}", distro.id)?;
