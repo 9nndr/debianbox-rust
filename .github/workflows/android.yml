@@ -315,6 +315,16 @@ jobs:
             adb shell input tap 177 599
             sleep 6
             adb exec-out screencap -p > 11-command.png
+            # قياس سرعة تحديث الشاشة: أمر بيطلّع مخرجات مستمرة
+            adb shell input tap 177 503
+            sleep 1
+            adb shell input tap 81 503
+            sleep 1
+            adb shell input tap 49 535
+            sleep 1
+            adb shell input tap 177 599
+            sleep 12
+            adb exec-out screencap -p > 12-motion.png
             adb shell run-as com.anir.linuxbox cat files/shared/desktop.log > desktop-log.txt 2>&1 || true
             adb shell run-as com.anir.linuxbox cat files/shared/app.log > app-log.txt 2>&1 || true
             tail -40 desktop-log.txt || true
