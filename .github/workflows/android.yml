@@ -250,8 +250,8 @@ jobs:
             adb shell am start -W -n com.anir.linuxbox/android.app.NativeActivity | tee start.txt
             sleep 15
             adb exec-out screencap -p > 1-list.png
-            # ثبّت أوبونتو (تاني كارت) — عيلة دبيان وٱخف تنزيل
-            adb shell input tap 86 250
+            # ثبّت أوبونتو (أول كارت) — عيلة دبيان وأخف تنزيل
+            adb shell input tap 86 140
             sleep 150
             adb exec-out screencap -p > 2-after-install.png
             adb shell run-as com.anir.linuxbox ls files/distros > files.txt 2>&1 || true
