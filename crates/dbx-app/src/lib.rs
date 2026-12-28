@@ -221,6 +221,8 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
             }
             let weak = weak.clone();
             thread::spawn(move || {
+                command.stdout(std::process::Stdio::piped());
+                command.stderr(std::process::Stdio::piped());
                 let mut child = match command.spawn() {
                     Ok(child) => child,
                     Err(err) => {
@@ -228,6 +230,22 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                         return;
                     }
                 };
+                // مخرجات سطح المكتب بتروح للّوج عشان أي فشل جوه التوزيعة يبان.
+                for stream in [
+                    child.stderr.take().map(|s| Box::new(s) as Box<dyn std::io::Read + Send>),
+                    child.stdout.take().map(|s| Box::new(s) as Box<dyn std::io::Read + Send>),
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    thread::spawn(move || {
+                        use std::io::BufRead;
+                        let reader = std::io::BufReader::new(stream);
+                        for line in reader.lines().map_while(Result::ok) {
+                            eprintln!("desktop: {line}");
+                        }
+                    });
+                }
 
                 // أول مرة بيتسطّب Xvfb وx11vnc جوه التوزيعة، فبنستنى السيرفر يفتح.
                 let mut client = None;
