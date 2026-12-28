@@ -9,7 +9,7 @@ use dbx_core::install::Stage;
 use dbx_core::settings::Settings;
 use dbx_core::{catalog, install_distro, Paths, ProotLauncher};
 use dbx_core::pty::Pty;
-use dbx_core::RfbClient;
+
 use dbx_core::TerminalFilter;
 
 slint::include_modules!();
@@ -224,7 +224,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
             }
             let weak = weak.clone();
             let log_path = shared.paths.base().join("shared").join("app.log");
-            let vnc_socket = shared.paths.base().join("shared").join("vnc.sock");
+            let fb_path = shared.paths.base().join("shared").join("Xvfb_screen0");
             thread::spawn(move || {
                 command.stdout(std::process::Stdio::piped());
                 command.stderr(std::process::Stdio::piped());
@@ -252,8 +252,8 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                     });
                 }
 
-                // أول مرة بيتسطّب Xvfb وx11vnc جوه التوزيعة، فبنستنى السيرفر يفتح.
-                let mut client = None;
+                // Xvfb بيكتب الشاشة في ملف، فبنستنى الملف يطلع وبعدها بنقراه كل كام مللي.
+                let mut ready = false;
                 let mut last_error = String::new();
                 for tick in 0..900 {
                     std::thread::sleep(std::time::Duration::from_secs(1));
@@ -270,34 +270,29 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                             }
                         });
                     }
-                    // الأول سوكت يونكس جوه مجلد التوزيعة، وبعده TCP كاحتياطي.
-                    let attempt = RfbClient::connect_unix(&vnc_socket)
-                        .or_else(|_| RfbClient::connect("127.0.0.1:5900"));
-                    match attempt {
-                        Ok(ready) => {
-                            log_to(&log_path, "connected to the VNC server");
-                            client = Some(ready);
+                    match dbx_core::fb::read_framebuffer(&fb_path) {
+                        Ok(_) => {
+                            log_to(&log_path, "framebuffer ready");
+                            ready = true;
                             break;
                         }
                         Err(err) => {
                             let text = format!("{err:#}");
                             if text != last_error {
-                                log_to(&log_path, &format!("connect failed: {text}"));
+                                log_to(&log_path, &format!("waiting: {text}"));
                                 last_error = text;
-                            } else if tick % 60 == 0 {
-                                log_to(&log_path, &format!("still failing at {tick}s: {text}"));
                             }
                         }
                     }
                 }
-                let Some(mut client) = client else {
-                    log_to(&log_path, "no VNC server");
+                if !ready {
+                    log_to(&log_path, "no framebuffer");
                     if let Some(ui) = weak.upgrade() {
                         ui.set_stage_text("سطح المكتب مافتحش.".into());
                     }
                     let _ = child.kill();
                     return;
-                };
+                }
                 log_to(&log_path, "desktop up");
                 let weak_ui = weak.clone();
                 let _ = slint::invoke_from_event_loop(move || {
@@ -307,7 +302,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                 });
 
                 loop {
-                    match client.update() {
+                    match dbx_core::fb::read_framebuffer(&fb_path) {
                         Ok(frame) => {
                             let weak = weak.clone();
                             let _ = slint::invoke_from_event_loop(move || {
@@ -321,11 +316,11 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                                     ui.set_desktop_image(slint::Image::from_rgba8(buffer));
                                 }
                             });
-                            std::thread::sleep(std::time::Duration::from_millis(120));
+                            std::thread::sleep(std::time::Duration::from_millis(150));
                         }
                         Err(err) => {
-                            log_to(&log_path, &format!("frame error: {err}"));
-                            break;
+                            log_to(&log_path, &format!("frame error: {err:#}"));
+                            std::thread::sleep(std::time::Duration::from_millis(500));
                         }
                     }
                 }
