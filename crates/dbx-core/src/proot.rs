@@ -119,18 +119,22 @@ impl ProotLauncher {
 const DESKTOP_SCRIPT: &str = r#"
 set -e
 if command -v apk >/dev/null 2>&1; then
-  apk add --no-cache xvfb x11vnc openbox xterm >/dev/null 2>&1 || true
+  apk add --no-cache xvfb x11vnc xfce4 xfce4-terminal dbus >/dev/null 2>&1 || true
 elif command -v apt-get >/dev/null 2>&1; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update >/dev/null 2>&1 || true
-  apt-get install -y xvfb x11vnc openbox xterm >/dev/null 2>&1 || true
+  apt-get install -y xvfb x11vnc xfce4 xfce4-terminal dbus-x11 >/dev/null 2>&1 || true
 fi
 export DISPLAY=:1
 Xvfb :1 -screen 0 800x600x24 -nolisten tcp &
 XVFB=$!
 sleep 2
-openbox >/dev/null 2>&1 &
-xterm -geometry 90x28 >/dev/null 2>&1 &
+if command -v xfce4-session >/dev/null 2>&1; then
+  dbus-run-session -- xfce4-session >/dev/null 2>&1 &
+else
+  openbox >/dev/null 2>&1 &
+  xterm -geometry 90x28 >/dev/null 2>&1 &
+fi
 x11vnc -display :1 -nopw -forever -shared -rfbport 5900 -quiet -noxdamage >/dev/null 2>&1 &
 wait $XVFB
 "#;
