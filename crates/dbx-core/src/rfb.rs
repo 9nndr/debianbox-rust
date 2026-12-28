@@ -5,8 +5,14 @@
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
+use std::os::unix::net::UnixStream;
+use std::path::Path;
 
 use anyhow::{bail, Context, Result};
+
+/// قناة للقراءة والكتابة، عشان نفس الكود يشتغل على TCP أو على سوكت يونكس.
+trait Channel: Read + Write {}
+impl<T: Read + Write> Channel for T {}
 
 /// إطار واحد جاهز للعرض: RGBA، عرض وارتفاع.
 pub struct Frame {
@@ -16,16 +22,27 @@ pub struct Frame {
 }
 
 pub struct RfbClient {
-    stream: TcpStream,
+    stream: Box<dyn Channel>,
     width: u16,
     height: u16,
 }
 
 impl RfbClient {
-    /// بيتصل بسيرفر VNC ويكمّل المصافحة، وبعدها بيرجّع العميل جاهز للقراءة.
+    /// بيتصل بسيرفر VNC على TCP ويكمّل المصافحة.
     pub fn connect(address: &str) -> Result<Self> {
-        let mut stream = TcpStream::connect(address).with_context(|| format!("الاتصال بـ {address}"))?;
+        let stream = TcpStream::connect(address).with_context(|| format!("الاتصال بـ {address}"))?;
         stream.set_nodelay(true).ok();
+        Self::handshake(Box::new(stream))
+    }
+
+    /// نفس الحاجة على سوكت يونكس، وده اللي بيشتغل جوه أندرويد من غير شبكة.
+    pub fn connect_unix(path: &Path) -> Result<Self> {
+        let stream = UnixStream::connect(path)
+            .with_context(|| format!("الاتصال بـ {}", path.display()))?;
+        Self::handshake(Box::new(stream))
+    }
+
+    fn handshake(mut stream: Box<dyn Channel>) -> Result<Self> {
 
         let mut version = [0u8; 12];
         stream.read_exact(&mut version)?;
