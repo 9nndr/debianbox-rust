@@ -6,6 +6,7 @@ use crossbeam_channel::{unbounded, Receiver, Sender};
 use std::thread;
 
 use dbx_core::install::Stage;
+use dbx_core::settings::Settings;
 use dbx_core::{catalog, install_distro, Paths, ProotLauncher};
 use dbx_core::pty::Pty;
 use dbx_core::RfbClient;
@@ -326,6 +327,83 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
     // الرئيسية
     window.set_screen(4);
 
+    // الإعدادات: الثيم وحجم الخط بيتحفظوا ويترجعوا يتحمّلوا في كل فتح.
+    let settings_file = shared.paths.base().join("settings.conf");
+    let settings = std::sync::Arc::new(std::sync::Mutex::new(Settings::load(&settings_file)));
+    {
+        let guard = settings.lock().unwrap();
+        window.set_light_theme(guard.light);
+        window.set_font_scale(guard.font_scale());
+    }
+    window.set_version_text(env!("CARGO_PKG_VERSION").into());
+
+    {
+        let weak = window.as_weak();
+        let settings = settings.clone();
+        let file = settings_file.clone();
+        window.on_toggle_theme(move || {
+            let (light, scale) = {
+                let mut guard = settings.lock().unwrap();
+                guard.light = !guard.light;
+                let _ = guard.save(&file);
+                (guard.light, guard.font_scale())
+            };
+            if let Some(ui) = weak.upgrade() {
+                ui.set_light_theme(light);
+                ui.set_font_scale(scale);
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        let settings = settings.clone();
+        let file = settings_file.clone();
+        window.on_set_font(move |step| {
+            let (light, scale) = {
+                let mut guard = settings.lock().unwrap();
+                guard.font_step = (step.clamp(0, 2)) as u8;
+                let _ = guard.save(&file);
+                (guard.light, guard.font_scale())
+            };
+            if let Some(ui) = weak.upgrade() {
+                ui.set_light_theme(light);
+                ui.set_font_scale(scale);
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        let shared = shared.clone();
+        window.on_open_settings(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_settings_perms(shizuku::status_text(&shizuku::state()).into());
+                ui.set_settings_space("بحسب…".into());
+                ui.set_screen(6);
+            }
+            let weak = weak.clone();
+            let paths = shared.paths.clone();
+            thread::spawn(move || {
+                let text = space_text(&paths);
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_settings_space(text.into());
+                    }
+                });
+            });
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        window.on_open_backup(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_screen(7);
+            }
+        });
+    }
+
     {
         let weak = window.as_weak();
         let shared = shared.clone();
@@ -437,6 +515,32 @@ fn installed_distro(paths: &Paths) -> Option<String> {
         .iter()
         .find(|d| paths.is_installed(d.id))
         .map(|d| d.id.to_string())
+}
+
+/// حجم كل توزيعة متسطبة على التخزين.
+fn space_text(paths: &Paths) -> String {
+    let mut lines = Vec::new();
+    for distro in catalog() {
+        if !paths.is_installed(distro.id) {
+            continue;
+        }
+        let bytes = dbx_core::settings::dir_size(&paths.rootfs(distro.id));
+        lines.push(format!("{} — {}", distro.name_ar, human_size(bytes)));
+    }
+    if lines.is_empty() {
+        "مفيش توزيعة متسطبة لسه.".to_string()
+    } else {
+        lines.join("\n")
+    }
+}
+
+fn human_size(bytes: u64) -> String {
+    let mb = bytes as f64 / 1_048_576.0;
+    if mb >= 1024.0 {
+        format!("{:.1} جيجا", mb / 1024.0)
+    } else {
+        format!("{:.0} ميجا", mb)
+    }
 }
 
 /// مجلد المكتبات الأصلية للتطبيق، اللي فيه libproot.so وlibdbx_app.so.
