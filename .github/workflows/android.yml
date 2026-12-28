@@ -327,6 +327,13 @@ jobs:
             adb shell 'run-as com.anir.linuxbox sh -c "echo k Return >> files/shared/input.log"'
             sleep 14
             adb exec-out screencap -p > 13-motion.png
+            # هل ملف شاشة Xvfb بيتغيّر بسرعة؟ بصمة كل نص ثانية و إحنا بنغرق الترمنل
+            adb shell 'run-as com.anir.linuxbox sh -c "echo t yes >> files/shared/input.log; echo k Return >> files/shared/input.log"'
+            sleep 2
+            adb shell 'run-as com.anir.linuxbox sh -c "for i in 1 2 3 4 5 6; do date +%s; md5sum files/shared/Xvfb_screen0; sleep 0.5; done"' > fbhash.txt 2>&1 || true
+            cat fbhash.txt
+            adb shell 'run-as com.anir.linuxbox sh -c "echo k ctrl+c >> files/shared/input.log"'
+            sleep 1
             adb shell run-as com.anir.linuxbox cat files/shared/desktop.log > desktop-log.txt 2>&1 || true
             adb shell run-as com.anir.linuxbox cat files/shared/app.log > app-log.txt 2>&1 || true
             tail -40 desktop-log.txt || true
