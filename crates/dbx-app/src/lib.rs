@@ -246,6 +246,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                     let _ = child.kill();
                     return;
                 };
+                eprintln!("DebianBox: سطح المكتب فتح على 5900");
                 if let Some(ui) = weak.upgrade() {
                     ui.set_stage_text("".into());
                 }
