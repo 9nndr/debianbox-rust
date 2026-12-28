@@ -764,9 +764,17 @@ export component MainWindow inherits Window {
 
             Rectangle {
                 ta := TouchArea {
-                    moved => { root.pointer(ta.mouse-x, ta.mouse-y, parent.width, parent.height, 0); }
-                    pressed => { root.pointer(ta.mouse-x, ta.mouse-y, parent.width, parent.height, 1); }
-                    released => { root.pointer(ta.mouse-x, ta.mouse-y, parent.width, parent.height, 2); }
+                    moved => {
+                        root.pointer(ta.mouse-x / 1px, ta.mouse-y / 1px, parent.width / 1px, parent.height / 1px, 0);
+                    }
+                    pointer-event(e) => {
+                        if (e.kind == PointerEventKind.down) {
+                            root.pointer(e.position-x / 1px, e.position-y / 1px, parent.width / 1px, parent.height / 1px, 1);
+                        }
+                        if (e.kind == PointerEventKind.up) {
+                            root.pointer(e.position-x / 1px, e.position-y / 1px, parent.width / 1px, parent.height / 1px, 2);
+                        }
+                    }
                 }
                 Image {
                     source: root.desktop-image;
