@@ -62,8 +62,9 @@ impl RfbClient {
         }
 
         // تنسيق بكسلات بسيط: 32 بت، والشغل في أقل بايت (R,G,B) عشان نحوّله RGBA بسهولة.
+        // الرسالة 20 بايت: 4 للرأس و16 لوصف البكسل (بآخرها 3 بايت حشو).
         let mut set_format = vec![0u8, 0, 0, 0];
-        set_format.extend_from_slice(&[32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 0, 0, 8, 16, 0]);
+        set_format.extend_from_slice(&[32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 0, 8, 16, 0, 0, 0]);
         stream.write_all(&set_format)?;
 
         // ترميز Raw بس.
