@@ -303,18 +303,20 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
                 // الشاشة بتيجي من VNC اللي جوه التوزيعة. ملف Xvfb احتياطي لو VNC مفتحش.
                 let mut vnc = None;
-                for _ in 0..20 {
-                    match dbx_core::RfbClient::connect("127.0.0.1:5900") {
-                        Ok(client) => {
-                            log_to(&log_path, "vnc connected");
-                            vnc = Some(client);
-                            break;
-                        }
-                        Err(err) => {
-                            log_to(&log_path, &format!("vnc retry: {err:#}"));
-                            std::thread::sleep(std::time::Duration::from_millis(500));
+                'connect: for _ in 0..30 {
+                    for address in ["127.0.0.1:5900", "[::1]:5900"] {
+                        match dbx_core::RfbClient::connect(address) {
+                            Ok(client) => {
+                                log_to(&log_path, &format!("vnc connected on {address}"));
+                                vnc = Some(client);
+                                break 'connect;
+                            }
+                            Err(err) => {
+                                log_to(&log_path, &format!("vnc retry {address}: {err:#}"));
+                            }
                         }
                     }
+                    std::thread::sleep(std::time::Duration::from_millis(500));
                 }
 
                 let mut reader = dbx_core::fb::FrameReader::new();
