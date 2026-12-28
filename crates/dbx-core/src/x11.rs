@@ -189,15 +189,17 @@ impl X11 {
         let mut head = [0u8; 32];
         self.stream.read_exact(&mut head)?;
         if head[0] != 1 {
+            let hex: Vec<String> = request.iter().map(|b| format!("{b:02x}")).collect();
             bail!(
-                "GetImage اترفض: kind {:#x} code {} bad {} major {} minor {} ({}+{} rows)",
+                "GetImage اترفض: kind {:#x} code {} bad {} major {} minor {} ({}+{} rows) req [{}]",
                 head[0],
                 head[1],
                 le32(&head, 4),
                 head[10],
                 le16(&head, 8),
                 width,
-                rows
+                rows,
+                hex.join(" ")
             );
         }
         let len = le32(&head, 4) as usize * 4;
