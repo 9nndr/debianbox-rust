@@ -3,6 +3,7 @@
 //! الواجهة بتنده على الدوال اللي هنا، فتقدر تتبدل من Slint لـ Compose من غير
 //! ما يتغير أي حاجة في القلب.
 
+pub mod backup;
 pub mod distro;
 pub mod install;
 pub mod paths;
