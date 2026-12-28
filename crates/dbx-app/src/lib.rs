@@ -397,10 +397,108 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
     {
         let weak = window.as_weak();
+        let shared = shared.clone();
         window.on_open_backup(move || {
             if let Some(ui) = weak.upgrade() {
+                ui.set_backup_log("".into());
+                ui.set_backup_list("بندوّر…".into());
                 ui.set_screen(7);
             }
+            let weak = weak.clone();
+            thread::spawn(move || {
+                let _ = &shared;
+                let text = backup_list_text();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_backup_list(text.into());
+                    }
+                });
+            });
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        let shared = shared.clone();
+        window.on_backup_scan(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_backup_list("بندوّر…".into());
+            }
+            let weak = weak.clone();
+            thread::spawn(move || {
+                let _ = &shared;
+                let text = backup_list_text();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_backup_list(text.into());
+                    }
+                });
+            });
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        let shared = shared.clone();
+        window.on_backup_now(move || {
+            let weak = weak.clone();
+            let paths = shared.paths.clone();
+            thread::spawn(move || {
+                let text = match installed_distro(&paths) {
+                    None => "مفيش توزيعة متسطبة تعملها نسخة.".to_string(),
+                    Some(id) => {
+                        let stamp = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|d| d.as_secs())
+                            .unwrap_or(0);
+                        let name = format!("debianbox-{id}-{stamp}.tar.gz");
+                        match shizuku::create_download(&name) {
+                            Err(err) => format!("فشل: {err}"),
+                            Ok(fd) if fd < 0 => "فشل: مش قادر أفتح ملف في التنزيلات".to_string(),
+                            Ok(fd) => match dbx_core::backup::export_to_fd(&paths, &id, fd) {
+                                Ok(bytes) => format!("خلصت: {} — {}", name, human_size(bytes)),
+                                Err(err) => format!("فشل: {err}"),
+                            },
+                        }
+                    }
+                };
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_backup_log(text.into());
+                    }
+                });
+            });
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        let shared = shared.clone();
+        window.on_backup_restore(move || {
+            let weak = weak.clone();
+            let paths = shared.paths.clone();
+            thread::spawn(move || {
+                let list = shizuku::list_backups();
+                let newest = list.lines().next().unwrap_or("").trim().to_string();
+                let text = if newest.is_empty() {
+                    "مفيش نسخة في التنزيلات.".to_string()
+                } else {
+                    let id = distro_from_backup(&newest).unwrap_or_else(|| "ubuntu".to_string());
+                    match shizuku::open_backup(&newest) {
+                        Err(err) => format!("فشل: {err}"),
+                        Ok(fd) if fd < 0 => "فشل: مش قادر أفتح النسخة".to_string(),
+                        Ok(fd) => match dbx_core::backup::restore_from_fd(&paths, &id, fd) {
+                            Ok(()) => format!("رجعت {id} من {newest}"),
+                            Err(err) => format!("فشل: {err}"),
+                        },
+                    }
+                };
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_backup_log(text.into());
+                    }
+                });
+            });
         });
     }
 
@@ -541,6 +639,27 @@ fn human_size(bytes: u64) -> String {
     } else {
         format!("{:.0} ميجا", mb)
     }
+}
+
+/// قائمة النسخ اللي في التنزيلات، كنص جاهز للعرض.
+fn backup_list_text() -> String {
+    let list = shizuku::list_backups();
+    let lines: Vec<&str> = list.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    if lines.is_empty() {
+        "مفيش نسخ في التنزيلات.".to_string()
+    } else {
+        lines.join("\n")
+    }
+}
+
+/// اسم التوزيعة من اسم ملف النسخة: debianbox-<id>-<stamp>.tar.gz
+fn distro_from_backup(name: &str) -> Option<String> {
+    let rest = name.strip_prefix("debianbox-")?;
+    let (id, _) = rest.split_once('-')?;
+    catalog()
+        .iter()
+        .find(|d| d.id == id)
+        .map(|d| d.id.to_string())
 }
 
 /// مجلد المكتبات الأصلية للتطبيق، اللي فيه libproot.so وlibdbx_app.so.
