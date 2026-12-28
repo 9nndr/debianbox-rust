@@ -276,10 +276,12 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                             break;
                         }
                         Err(err) => {
-                            let text = format!("{err}");
+                            let text = format!("{err:#}");
                             if text != last_error {
                                 log_to(&log_path, &format!("connect failed: {text}"));
                                 last_error = text;
+                            } else if tick % 60 == 0 {
+                                log_to(&log_path, &format!("still failing at {tick}s: {text}"));
                             }
                         }
                     }
