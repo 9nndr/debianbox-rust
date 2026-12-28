@@ -25,12 +25,21 @@ export component MainWindow inherits Window {
     in-out property <string> input-text: "";
     in-out property <string> error-text: "";
     in-out property <image> desktop-image;
+    in-out property <string> bg-status: "";
+    in-out property <string> bg-log: "";
 
     callback install(string);
     callback open_terminal(string);
     callback open_desktop(string);
     callback send_line(string);
     callback back();
+    callback open_desktop_home();
+    callback open_terminal_home();
+    callback open_store();
+    callback open_background();
+    callback open_soon();
+    callback shizuku_request();
+    callback bg_run(int);
 
     VerticalLayout {
         padding: 0;
@@ -57,6 +66,12 @@ export component MainWindow inherits Window {
                     color: #7C8A9C;
                     font-size: 12px;
                     vertical-alignment: center;
+                }
+                if root.screen == 0 || root.screen == 6 : Button {
+                    width: 84px;
+                    height: 30px;
+                    text: "رجوع";
+                    clicked => { root.back(); }
                 }
             }
         }
@@ -132,6 +147,166 @@ export component MainWindow inherits Window {
                         }
                     }
                 }
+            }
+        }
+
+        // الرئيسية
+        if root.screen == 4 : VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            alignment: start;
+
+            GridLayout {
+                spacing: 12px;
+
+                Row {
+                    Button {
+                        height: 64px;
+                        text: "المكتب";
+                        clicked => { root.open_desktop_home(); }
+                    }
+                    Button {
+                        height: 64px;
+                        text: "الطرفية";
+                        clicked => { root.open_terminal_home(); }
+                    }
+                }
+                Row {
+                    Button {
+                        height: 64px;
+                        text: "المتجر";
+                        clicked => { root.open_store(); }
+                    }
+                    Button {
+                        height: 64px;
+                        text: "إدارة الخلفية";
+                        clicked => { root.open_background(); }
+                    }
+                }
+                Row {
+                    Button {
+                        height: 64px;
+                        text: "الإعدادات";
+                        clicked => { root.open_soon(); }
+                    }
+                    Button {
+                        height: 64px;
+                        text: "نسخ احتياطي";
+                        clicked => { root.open_soon(); }
+                    }
+                }
+            }
+        }
+
+        // إدارة الخلفية
+        if root.screen == 5 : VerticalLayout {
+            padding: 0;
+
+            Rectangle {
+                height: 48px;
+                background: #0F151C;
+                HorizontalLayout {
+                    padding: 8px;
+                    alignment: end;
+                    spacing: 8px;
+                    Button {
+                        width: 84px;
+                        height: 32px;
+                        text: "رجوع";
+                        clicked => { root.back(); }
+                    }
+                    Text {
+                        text: "إدارة الخلفية";
+                        color: #E8EEF6;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            ScrollView {
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    alignment: start;
+
+                    Text {
+                        text: root.bg-status;
+                        color: #7C8A9C;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                        horizontal-alignment: right;
+                    }
+                    Button {
+                        height: 38px;
+                        text: "اطلب الصلاحية من شيزوكو";
+                        clicked => { root.shizuku_request(); }
+                    }
+
+                    Text {
+                        text: "تشغيل في الخلفية";
+                        color: #E8EEF6;
+                        font-size: 15px;
+                        font-weight: 600;
+                        horizontal-alignment: right;
+                    }
+                    Button {
+                        height: 40px;
+                        text: "امنع التطبيقات من الشغل في الخلفية";
+                        clicked => { root.bg_run(0); }
+                    }
+                    Button {
+                        height: 40px;
+                        text: "سماح للكل بالشغل في الخلفية";
+                        clicked => { root.bg_run(1); }
+                    }
+
+                    Text {
+                        text: "بيانات الخلفية";
+                        color: #E8EEF6;
+                        font-size: 15px;
+                        font-weight: 600;
+                        horizontal-alignment: right;
+                    }
+                    Button {
+                        height: 40px;
+                        text: "امنع بيانات الخلفية عن التطبيقات";
+                        clicked => { root.bg_run(2); }
+                    }
+                    Button {
+                        height: 40px;
+                        text: "سماح للكل ببيانات الخلفية";
+                        clicked => { root.bg_run(3); }
+                    }
+
+                    Text {
+                        text: "المستثنى: شيزوكو بس، عشان تقدر ترجّع كل حاجة في أي وقت.";
+                        color: #7C8A9C;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                        horizontal-alignment: right;
+                    }
+                    Text {
+                        text: root.bg-log;
+                        color: #4F7DF3;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+        }
+
+        // شاشة مؤقتة لللى لسه بيتبني
+        if root.screen == 6 : VerticalLayout {
+            padding: 24px;
+            alignment: center;
+            Text {
+                text: "الحتة دي لسه بتتبني.";
+                color: #E8EEF6;
+                font-size: 15px;
+                horizontal-alignment: right;
+                wrap: word-wrap;
             }
         }
 
