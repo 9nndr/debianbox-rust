@@ -27,6 +27,15 @@ pub const CATALOG: &[Distro] = &[
         desktop_extra: true,
     },
     Distro {
+        id: "ubuntu-desktop",
+        name_ar: "أوبونتو بسطح مكتب",
+        note_ar: "XFCE جاهزة — تنزيل واحد وبتفتح على طول",
+        url: "https://github.com/9nndr/debianbox-rust/releases/download/desktop-rootfs-v1/ubuntu-xfce-arm64.tar.xz",
+        url_x86_64: "https://github.com/9nndr/debianbox-rust/releases/download/desktop-rootfs-v1/ubuntu-xfce-amd64.tar.xz",
+        size_kb: 221_634,
+        desktop_extra: false,
+    },
+    Distro {
         id: "debian",
         name_ar: "دبيان",
         note_ar: "دبيان الأصلية، تنزيلها أكبر",
