@@ -252,8 +252,12 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
                 // أول مرة بيتسطّب Xvfb وx11vnc جوه التوزيعة، فبنستنى السيرفر يفتح.
                 let mut client = None;
-                for tick in 0..1800 {
+                for tick in 0..900 {
                     std::thread::sleep(std::time::Duration::from_secs(1));
+                    // لو سكربت سطح المكتب خرج، مش هيفتح حاجة، فمنستناش عبث.
+                    if let Ok(Some(_)) = child.try_wait() {
+                        break;
+                    }
                     if tick % 30 == 0 {
                         if let Some(ui) = weak.upgrade() {
                             ui.set_stage_text(format!("بجهّز سطح المكتب… {} ث", tick).into());
@@ -397,7 +401,6 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
     {
         let weak = window.as_weak();
-        let shared = shared.clone();
         window.on_open_backup(move || {
             if let Some(ui) = weak.upgrade() {
                 ui.set_backup_log("".into());
@@ -406,7 +409,6 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
             }
             let weak = weak.clone();
             thread::spawn(move || {
-                let _ = &shared;
                 let text = backup_list_text();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(ui) = weak.upgrade() {
@@ -419,14 +421,12 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
     {
         let weak = window.as_weak();
-        let shared = shared.clone();
         window.on_backup_scan(move || {
             if let Some(ui) = weak.upgrade() {
                 ui.set_backup_list("بندوّر…".into());
             }
             let weak = weak.clone();
             thread::spawn(move || {
-                let _ = &shared;
                 let text = backup_list_text();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(ui) = weak.upgrade() {
