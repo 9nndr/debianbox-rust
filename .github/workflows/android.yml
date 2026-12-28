@@ -250,8 +250,8 @@ jobs:
             adb shell am start -W -n com.anir.linuxbox/android.app.NativeActivity | tee start.txt
             sleep 15
             adb exec-out screencap -p > 1-home.png
-            # المتجر من الرئيسية
-            adb shell input tap 85 188
+            # المتجر من الرئيسية (تالت كارت)
+            adb shell input tap 160 293
             sleep 6
             adb exec-out screencap -p > 2-store.png
             # أول كارت: ثبّت أوبونتو
