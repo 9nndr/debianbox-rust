@@ -173,8 +173,15 @@ XVFB=$!
 sleep 2
 # VNC على اللوكال هوست: التطبيق بيقرا الشاشة منه أسرع بكتير من ملف Xvfb.
 if command -v x11vnc >/dev/null 2>&1; then
-  x11vnc -display :1 -rfbport 5900 -localhost -forever -shared -nopw -quiet -norc >/root/shared/x11vnc.log 2>&1 &
+  x11vnc -display :1 -rfbport 5900 -localhost -forever -shared -nopw -norc -o /root/shared/x11vnc.log >/root/shared/x11vnc.out 2>&1 &
+  VNC=$!
   log "vnc on 5900"
+  sleep 2
+  if kill -0 $VNC 2>/dev/null; then
+    log "vnc alive"
+  else
+    log "vnc died"
+  fi
 else
   log "x11vnc missing"
 fi
