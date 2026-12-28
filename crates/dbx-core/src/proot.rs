@@ -143,7 +143,7 @@ chmod +x /usr/sbin/policy-rc.d 2>/dev/null
 mkdir -p /etc/apt/apt.conf.d 2>/dev/null
 printf 'Dir::Cache::pkgcache "";\nDir::Cache::srcpkgcache "";\n' > /etc/apt/apt.conf.d/99dbx-nocache
 
-if command -v xfce4-session >/dev/null 2>&1 && command -v x11vnc >/dev/null 2>&1; then
+if command -v xfce4-session >/dev/null 2>&1; then
   log "desktop already in the image"
 elif command -v apt-get >/dev/null 2>&1; then
   log "apt path"
@@ -168,7 +168,7 @@ elif command -v apk >/dev/null 2>&1; then
 fi
 
 export DISPLAY=:1
-Xvfb :1 -screen 0 800x600x24 -nolisten tcp >/dev/null 2>&1 &
+Xvfb :1 -screen 0 800x600x24 -nolisten tcp -fbdir /root/shared >/dev/null 2>&1 &
 XVFB=$!
 sleep 3
 if command -v xfce4-session >/dev/null 2>&1; then
@@ -186,17 +186,11 @@ else
   fi
 fi
 sleep 4
-if command -v x11vnc >/dev/null 2>&1; then
-  log "x11vnc ok"
-else
-  log "x11vnc missing"
-fi
-x11vnc -display :1 -rfbunixpath /root/shared/vnc.sock -nopw -forever -shared -noxdamage >>/root/shared/desktop.log 2>&1 &
 sleep 2
-if command -v x11vnc >/dev/null 2>&1; then
+if [ -e /root/shared/Xvfb_screen0 ]; then
   log "ready"
 else
-  log "FAILED: x11vnc مش متسطّب، سطح المكتب مش هيفتح"
+  log "FAILED: ملف الشاشة ما اتكتبش"
   kill $XVFB 2>/dev/null
   exit 1
 fi
