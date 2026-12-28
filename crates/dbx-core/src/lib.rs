@@ -5,6 +5,7 @@
 
 pub mod backup;
 pub mod distro;
+pub mod fb;
 pub mod install;
 pub mod paths;
 pub mod proot;
