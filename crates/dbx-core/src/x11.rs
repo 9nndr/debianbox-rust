@@ -22,7 +22,7 @@ pub struct X11 {
     bpp: usize,
     scanline_pad: usize,
     lsb_first: bool,
-    masks: [(u32, u32, [u8; 256]); 3],
+    masks: [(u32, [u8; 256]); 3],
 }
 
 fn le16(data: &[u8], at: usize) -> u16 {
