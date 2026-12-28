@@ -240,6 +240,7 @@ export component MainWindow inherits Window {
     callback open_backup();
     callback pointer(float, float, float, float, int);
     callback desktop_key(string);
+    callback desktop_backspace();
     callback backup_now();
     callback backup_scan();
     callback backup_restore();
@@ -793,51 +794,61 @@ export component MainWindow inherits Window {
                 HorizontalLayout {
                     spacing: 2px;
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "q";
                         clicked => { root.desktop-input += "q"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "w";
                         clicked => { root.desktop-input += "w"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "e";
                         clicked => { root.desktop-input += "e"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "r";
                         clicked => { root.desktop-input += "r"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "t";
                         clicked => { root.desktop-input += "t"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "y";
                         clicked => { root.desktop-input += "y"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "u";
                         clicked => { root.desktop-input += "u"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "i";
                         clicked => { root.desktop-input += "i"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "o";
                         clicked => { root.desktop-input += "o"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "p";
                         clicked => { root.desktop-input += "p"; }
@@ -846,46 +857,55 @@ export component MainWindow inherits Window {
                 HorizontalLayout {
                     spacing: 2px;
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "a";
                         clicked => { root.desktop-input += "a"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "s";
                         clicked => { root.desktop-input += "s"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "d";
                         clicked => { root.desktop-input += "d"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "f";
                         clicked => { root.desktop-input += "f"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "g";
                         clicked => { root.desktop-input += "g"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "h";
                         clicked => { root.desktop-input += "h"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "j";
                         clicked => { root.desktop-input += "j"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "k";
                         clicked => { root.desktop-input += "k"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "l";
                         clicked => { root.desktop-input += "l"; }
@@ -894,46 +914,55 @@ export component MainWindow inherits Window {
                 HorizontalLayout {
                     spacing: 2px;
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "z";
                         clicked => { root.desktop-input += "z"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "x";
                         clicked => { root.desktop-input += "x"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "c";
                         clicked => { root.desktop-input += "c"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "v";
                         clicked => { root.desktop-input += "v"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "b";
                         clicked => { root.desktop-input += "b"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "n";
                         clicked => { root.desktop-input += "n"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "m";
                         clicked => { root.desktop-input += "m"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "-";
                         clicked => { root.desktop-input += "-"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: ".";
                         clicked => { root.desktop-input += "."; }
@@ -942,25 +971,25 @@ export component MainWindow inherits Window {
                 HorizontalLayout {
                     spacing: 2px;
                     DbxButton {
+                        width: 72px;
                         height: 30px;
                         text: "مسافة";
                         clicked => { root.desktop-input += " "; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "/";
                         clicked => { root.desktop-input += "/"; }
                     }
                     DbxButton {
+                        width: 29px;
                         height: 30px;
                         text: "⌫";
-                        clicked => {
-                            if (root.desktop-input != "") {
-                                root.desktop-input = root.desktop-input.substring(0, root.desktop-input.length - 1);
-                            }
-                        }
+                        clicked => { root.desktop_backspace(); }
                     }
                     DbxButton {
+                        width: 72px;
                         height: 30px;
                         text: "إرسال";
                         clicked => { root.desktop_key(root.desktop-input); }
