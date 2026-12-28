@@ -32,6 +32,8 @@ export component MainWindow inherits Window {
     in-out property <string> settings-perms: "";
     in-out property <string> settings-space: "";
     in-out property <string> version-text: "1.0.0";
+    in-out property <string> backup-list: "";
+    in-out property <string> backup-log: "";
 
     callback install(string);
     callback open_terminal(string);
@@ -49,6 +51,9 @@ export component MainWindow inherits Window {
     callback set_font(int);
     callback open_settings();
     callback open_backup();
+    callback backup_now();
+    callback backup_scan();
+    callback backup_restore();
 
     VerticalLayout {
         padding: 0;
@@ -424,14 +429,74 @@ export component MainWindow inherits Window {
 
         // النسخ الاحتياطي
         if root.screen == 7 : VerticalLayout {
-            padding: 24px;
-            alignment: center;
-            Text {
-                text: "النسخ الاحتياطي لسه بتتبني.";
-                color: (root.light-theme ? #101821 : #E8EEF6);
-                font-size: 15px * root.font-scale;
-                horizontal-alignment: right;
-                wrap: word-wrap;
+            padding: 0;
+
+            Rectangle {
+                height: 48px;
+                background: (root.light-theme ? #FFFFFF : #0F151C);
+                HorizontalLayout {
+                    padding: 8px;
+                    alignment: end;
+                    spacing: 8px;
+                    Button {
+                        width: 84px;
+                        height: 32px;
+                        text: "رجوع";
+                        clicked => { root.back(); }
+                    }
+                    Text {
+                        text: "نسخ احتياطي";
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 14px * root.font-scale;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            ScrollView {
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    alignment: start;
+
+                    Text {
+                        text: "بيتحفظ ملف واحد في التنزيلات فيه التوزيعة كلها، وترجّعها منه على أي تليفون من غير ما تنزّلها تاني.";
+                        color: (root.light-theme ? #5A6774 : #7C8A9C);
+                        font-size: 12px * root.font-scale;
+                        wrap: word-wrap;
+                        horizontal-alignment: right;
+                    }
+                    Button {
+                        height: 40px;
+                        text: "اعمل نسخة احتياطية";
+                        clicked => { root.backup_now(); }
+                    }
+                    Button {
+                        height: 40px;
+                        text: "دوّر على النسخ في التنزيلات";
+                        clicked => { root.backup_scan(); }
+                    }
+                    Button {
+                        height: 40px;
+                        text: "استرجع آخر نسخة";
+                        clicked => { root.backup_restore(); }
+                    }
+
+                    Text {
+                        text: root.backup-list;
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 12px * root.font-scale;
+                        wrap: word-wrap;
+                        horizontal-alignment: right;
+                    }
+                    Text {
+                        text: root.backup-log;
+                        color: #4F7DF3;
+                        font-size: 12px * root.font-scale;
+                        wrap: word-wrap;
+                        horizontal-alignment: right;
+                    }
+                }
             }
         }
 
