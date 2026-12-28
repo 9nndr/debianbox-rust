@@ -117,6 +117,10 @@ impl ProotLauncher {
 
 /// بيجهّز ويشغّل سطح مكتب بسيط جوه التوزيعة.
 const DESKTOP_SCRIPT: &str = r#"
+# كل مخرجات السكربت بتروح لملف في المجلد المشترك، عشان مفيش logcat للستداوت.
+mkdir -p /root/shared 2>/dev/null
+exec >>/root/shared/desktop.log 2>&1
+echo "--- desktop $(date) ---"
 export DEBIAN_FRONTEND=noninteractive
 log() { echo "desktop: $*"; }
 
