@@ -767,13 +767,8 @@ export component MainWindow inherits Window {
                     moved => {
                         root.pointer(ta.mouse-x / 1px, ta.mouse-y / 1px, parent.width / 1px, parent.height / 1px, 0);
                     }
-                    pointer-event(e) => {
-                        if (e.kind == PointerEventKind.down) {
-                            root.pointer(e.position-x / 1px, e.position-y / 1px, parent.width / 1px, parent.height / 1px, 1);
-                        }
-                        if (e.kind == PointerEventKind.up) {
-                            root.pointer(e.position-x / 1px, e.position-y / 1px, parent.width / 1px, parent.height / 1px, 2);
-                        }
+                    clicked => {
+                        root.pointer(ta.mouse-x / 1px, ta.mouse-y / 1px, parent.width / 1px, parent.height / 1px, 2);
                     }
                 }
                 Image {
