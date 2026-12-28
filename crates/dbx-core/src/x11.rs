@@ -138,6 +138,74 @@ impl X11 {
         })
     }
 
+    fn row_bytes(&self, width: usize) -> usize {
+        let bits = width * self.bpp * 8;
+        let pad = self.scanline_pad;
+        ((bits + pad - 1) / pad) * pad / 8
+    }
+
+    fn pixel(&self, data: &[u8], at: usize) -> u32 {
+        match self.bpp {
+            4 => {
+                let bytes = [data[at], data[at + 1], data[at + 2], data[at + 3]];
+                if self.lsb_first {
+                    u32::from_le_bytes(bytes)
+                } else {
+                    u32::from_be_bytes(bytes)
+                }
+            }
+            3 => {
+                let bytes = [data[at], data[at + 1], data[at + 2], 0];
+                if self.lsb_first {
+                    u32::from_le_bytes(bytes)
+                } else {
+                    u32::from_be_bytes([0, bytes[0], bytes[1], bytes[2]])
+                }
+            }
+            _ => 0,
+        }
+    }
+
+    /// بيطلب شريط أفقي من الشاشة.
+    fn strip(&mut self, y: u16, rows: u16) -> Result<Vec<u8>> {
+        self.strip_at(0, y, self.width, rows)
+    }
+
+    fn strip_at(&mut self, x: u16, y: u16, width: u16, rows: u16) -> Result<Vec<u8>> {
+        let mut request = Vec::with_capacity(24);
+        request.push(GET_IMAGE);
+        request.push(self.depth);
+        request.extend_from_slice(&6u16.to_le_bytes());
+        request.extend_from_slice(&self.root.to_le_bytes());
+        request.extend_from_slice(&(x as i16).to_le_bytes());
+        request.extend_from_slice(&(y as i16).to_le_bytes());
+        request.extend_from_slice(&width.to_le_bytes());
+        request.extend_from_slice(&rows.to_le_bytes());
+        request.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
+        request.push(2); // ZPixmap
+        request.extend_from_slice(&[0, 0, 0]);
+        self.stream.write_all(&request)?;
+
+        let mut head = [0u8; 32];
+        self.stream.read_exact(&mut head)?;
+        if head[0] != 1 {
+            bail!(
+                "GetImage اترفض: kind {:#x} code {} bad {} major {} minor {} ({}+{} rows)",
+                head[0],
+                head[1],
+                le32(&head, 4),
+                head[10],
+                le16(&head, 8),
+                width,
+                rows
+            );
+        }
+        let len = le32(&head, 4) as usize * 4;
+        let mut data = vec![0u8; len];
+        self.stream.read_exact(&mut data)?;
+        Ok(data)
+    }
+
     pub fn describe(&self) -> String {
         format!(
             "root {:#x} {}x{} depth {} bpp {} pad {} lsb {} masks {:#x}/{:#x}/{:#x}",
@@ -159,87 +227,47 @@ impl X11 {
     }
 
     /// بيقرا الشاشة كلها دلوقتي ويرجّعها RGBA.
+    ///
+    /// بنقسّمها شرايط: الخادم بيرفض طلب صورة كبيرة مرة واحدة.
     pub fn frame(&mut self) -> Result<Frame> {
         let width = self.width as usize;
         let height = self.height as usize;
-
-        let mut request = Vec::with_capacity(24);
-        request.push(GET_IMAGE);
-        request.push(self.depth);
-        request.extend_from_slice(&6u16.to_le_bytes());
-        request.extend_from_slice(&self.root.to_le_bytes());
-        request.extend_from_slice(&0i16.to_le_bytes());
-        request.extend_from_slice(&0i16.to_le_bytes());
-        request.extend_from_slice(&(width as u16).to_le_bytes());
-        request.extend_from_slice(&(height as u16).to_le_bytes());
-        request.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
-        request.push(2); // ZPixmap
-        request.extend_from_slice(&[0, 0, 0]);
-        self.stream.write_all(&request)?;
-
-        let mut head = [0u8; 32];
-        self.stream.read_exact(&mut head)?;
-        if head[0] != 1 {
-            bail!(
-                "GetImage اترفض: kind {:#x} code {} bad {} major {} minor {} (root {:#x} {}x{} depth {} bpp {})",
-                head[0],
-                head[1],
-                le32(&head, 4),
-                head[10],
-                le16(&head, 8),
-                self.root,
-                self.width,
-                self.height,
-                self.depth,
-                self.bpp
-            );
-        }
-        let len = le32(&head, 4) as usize * 4;
-        let mut data = vec![0u8; len];
-        self.stream.read_exact(&mut data)?;
-
-        let row_bytes = {
-            let bits = width * self.bpp * 8;
-            let pad = self.scanline_pad;
-            ((bits + pad - 1) / pad) * pad / 8
-        };
-        if data.len() < row_bytes * height {
-            bail!("بيانات الشاشة ناقصة: {} < {}", data.len(), row_bytes * height);
-        }
-
         let mut pixels = vec![0u8; width * height * 4];
-        for y in 0..height {
-            let row = y * row_bytes;
-            let out = y * width * 4;
-            for x in 0..width {
-                let at = row + x * self.bpp;
-                let value = match self.bpp {
-                    4 => {
-                        let bytes = [data[at], data[at + 1], data[at + 2], data[at + 3]];
-                        if self.lsb_first {
-                            u32::from_le_bytes(bytes)
-                        } else {
-                            u32::from_be_bytes(bytes)
-                        }
+        let strip = 100usize;
+        let mut y0 = 0usize;
+        while y0 < height {
+            let rows = strip.min(height - y0);
+            let data = match self.strip(y0 as u16, rows as u16) {
+                Ok(data) => data,
+                Err(err) => {
+                    // نجرب صورة صغيرة: لو نجحت يبقى الخادم بيرفض الحجم الكبير بس.
+                    let probe = self.strip_at(0, 0, 16, 16);
+                    match probe {
+                        Ok(small) => bail!("{err} (لكن 16x16 نجحت: {} بايت)", small.len()),
+                        Err(small_err) => bail!("{err} (و16x16 كمان فشلت: {small_err})"),
                     }
-                    3 => {
-                        let bytes = [data[at], data[at + 1], data[at + 2], 0];
-                        if self.lsb_first {
-                            u32::from_le_bytes(bytes)
-                        } else {
-                            u32::from_be_bytes([0, bytes[0], bytes[1], bytes[2]])
-                        }
-                    }
-                    _ => 0,
-                };
-                let target = out + x * 4;
-                pixels[target] = self.masks[0].1[((value >> self.masks[0].0) & 0xff) as usize];
-                pixels[target + 1] =
-                    self.masks[1].1[((value >> self.masks[1].0) & 0xff) as usize];
-                pixels[target + 2] =
-                    self.masks[2].1[((value >> self.masks[2].0) & 0xff) as usize];
-                pixels[target + 3] = 255;
+                }
+            };
+            let row_bytes = self.row_bytes(width);
+            if data.len() < row_bytes * rows {
+                bail!("بيانات الشاشة ناقصة: {} < {}", data.len(), row_bytes * rows);
             }
+            for y in 0..rows {
+                let row = y * row_bytes;
+                let out = ((y0 + y) * width) * 4;
+                for x in 0..width {
+                    let at = row + x * self.bpp;
+                    let value = self.pixel(&data, at);
+                    let target = out + x * 4;
+                    pixels[target] = self.masks[0].1[((value >> self.masks[0].0) & 0xff) as usize];
+                    pixels[target + 1] =
+                        self.masks[1].1[((value >> self.masks[1].0) & 0xff) as usize];
+                    pixels[target + 2] =
+                        self.masks[2].1[((value >> self.masks[2].0) & 0xff) as usize];
+                    pixels[target + 3] = 255;
+                }
+            }
+            y0 += rows;
         }
 
         Ok(Frame {
