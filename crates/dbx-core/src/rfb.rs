@@ -25,6 +25,9 @@ pub struct RfbClient {
     stream: Box<dyn Channel>,
     width: u16,
     height: u16,
+    // الصورة بتتبني على بعضها: كل تحديث بيجيب اللي اتغيّر بس.
+    pixels: Vec<u8>,
+    first: bool,
 }
 
 impl RfbClient {
@@ -81,7 +84,7 @@ impl RfbClient {
         // تنسيق بكسلات بسيط: 32 بت، والشغل في أقل بايت (R,G,B) عشان نحوّله RGBA بسهولة.
         // الرسالة 20 بايت: 4 للرأس و16 لوصف البكسل (بآخرها 3 بايت حشو).
         let mut set_format = vec![0u8, 0, 0, 0];
-        set_format.extend_from_slice(&[32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 0, 8, 16, 0, 0, 0]);
+        set_format.extend_from_slice(&[32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 0, 0, 8, 16, 0, 0]);
         stream.write_all(&set_format)?;
 
         // ترميز Raw بس.
@@ -90,16 +93,20 @@ impl RfbClient {
         stream.write_all(&set_encodings)?;
         stream.flush()?;
 
-        Ok(Self { stream, width, height })
+        let pixels = vec![0u8; width as usize * height as usize * 4];
+        Ok(Self { stream, width, height, pixels, first: true })
     }
 
     pub fn size(&self) -> (u16, u16) {
         (self.width, self.height)
     }
 
-    /// بيطلب تحديث كامل ويرجّع الإطار اللي وصله.
+    /// بيطلب تحديث ويرجّع الإطار اللي وصله.
     pub fn update(&mut self) -> Result<Frame> {
-        let mut request = vec![3u8, 0];
+        // أول مرة بنطلب الشاشة كلها، وبعدها اللي اتغيّر بس.
+        let incremental = if self.first { 0u8 } else { 1u8 };
+        self.first = false;
+        let mut request = vec![3u8, incremental];
         request.extend_from_slice(&0u16.to_be_bytes());
         request.extend_from_slice(&0u16.to_be_bytes());
         request.extend_from_slice(&self.width.to_be_bytes());
@@ -107,7 +114,6 @@ impl RfbClient {
         self.stream.write_all(&request)?;
         self.stream.flush()?;
 
-        let mut pixels = vec![0u8; self.width as usize * self.height as usize * 4];
         loop {
             let mut kind = [0u8; 1];
             self.stream.read_exact(&mut kind)?;
@@ -141,14 +147,18 @@ impl RfbClient {
                                 }
                                 let source = column * 4;
                                 let target = (py * self.width as usize + px) * 4;
-                                pixels[target] = row[source];
-                                pixels[target + 1] = row[source + 1];
-                                pixels[target + 2] = row[source + 2];
-                                pixels[target + 3] = 255;
+                                self.pixels[target] = row[source];
+                                self.pixels[target + 1] = row[source + 1];
+                                self.pixels[target + 2] = row[source + 2];
+                                self.pixels[target + 3] = 255;
                             }
                         }
                     }
-                    return Ok(Frame { width: self.width, height: self.height, pixels });
+                    return Ok(Frame {
+                        width: self.width,
+                        height: self.height,
+                        pixels: self.pixels.clone(),
+                    });
                 }
                 1 => {
                     let mut head = [0u8; 5];
