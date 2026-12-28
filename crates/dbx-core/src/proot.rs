@@ -119,22 +119,30 @@ impl ProotLauncher {
 const DESKTOP_SCRIPT: &str = r#"
 set -e
 if command -v apk >/dev/null 2>&1; then
-  apk add --no-cache xvfb x11vnc xfce4 xfce4-terminal dbus >/dev/null 2>&1 || true
+  echo "desktop: apk packages"
+  apk add --no-cache xorg-server-xvfb x11vnc xfce4 xfce4-terminal dbus 2>&1 | tail -5 || true
 elif command -v apt-get >/dev/null 2>&1; then
+  echo "desktop: apt packages"
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update >/dev/null 2>&1 || true
-  apt-get install -y xvfb x11vnc xfce4 xfce4-terminal dbus-x11 >/dev/null 2>&1 || true
+  apt-get update 2>&1 | tail -3 || true
+  apt-get install -y xvfb x11vnc xfce4 xfce4-terminal dbus-x11 2>&1 | tail -5 || true
 fi
 export DISPLAY=:1
+command -v Xvfb || echo "desktop: Xvfb missing"
 Xvfb :1 -screen 0 800x600x24 -nolisten tcp &
 XVFB=$!
 sleep 2
 if command -v xfce4-session >/dev/null 2>&1; then
-  dbus-run-session -- xfce4-session >/dev/null 2>&1 &
+  echo "desktop: xfce4-session"
+  dbus-run-session -- xfce4-session &
 else
-  openbox >/dev/null 2>&1 &
-  xterm -geometry 90x28 >/dev/null 2>&1 &
+  echo "desktop: openbox fallback"
+  openbox &
+  xterm -geometry 90x28 &
 fi
-x11vnc -display :1 -nopw -forever -shared -rfbport 5900 -quiet -noxdamage >/dev/null 2>&1 &
+command -v x11vnc || echo "desktop: x11vnc missing"
+x11vnc -display :1 -nopw -forever -shared -rfbport 5900 -quiet -noxdamage &
+sleep 1
+echo "desktop: ready"
 wait $XVFB
 "#;
