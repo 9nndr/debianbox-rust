@@ -213,6 +213,7 @@ export component MainWindow inherits Window {
     in-out property <string> input-text: "";
     in-out property <string> error-text: "";
     in-out property <image> desktop-image;
+    in-out property <string> desktop-input: "";
     in-out property <string> bg-status: "";
     in-out property <string> bg-log: "";
     in-out property <string> settings-perms: "";
@@ -237,6 +238,8 @@ export component MainWindow inherits Window {
     callback set_font(int);
     callback open_settings();
     callback open_backup();
+    callback pointer(float, float, float, float, int);
+    callback desktop_key(string);
     callback backup_now();
     callback backup_scan();
     callback backup_restore();
@@ -759,9 +762,52 @@ export component MainWindow inherits Window {
                 }
             }
 
-            Image {
-                source: root.desktop-image;
-                image-fit: contain;
+            Rectangle {
+                ta := TouchArea {
+                    moved => { root.pointer(ta.mouse-x, ta.mouse-y, parent.width, parent.height, 0); }
+                    pressed => { root.pointer(ta.mouse-x, ta.mouse-y, parent.width, parent.height, 1); }
+                    released => { root.pointer(ta.mouse-x, ta.mouse-y, parent.width, parent.height, 2); }
+                }
+                Image {
+                    source: root.desktop-image;
+                    image-fit: contain;
+                }
+            }
+
+            HorizontalLayout {
+                height: 46px;
+                padding: 6px;
+                spacing: 6px;
+                alignment: end;
+
+                DbxButton {
+                    width: 58px;
+                    height: 34px;
+                    text: "إرسال";
+                    clicked => { root.desktop_key(root.desktop-input); }
+                }
+                DbxButton {
+                    width: 58px;
+                    height: 34px;
+                    text: "زر يمين";
+                    clicked => { root.pointer(-1, -1, 0, 0, 3); }
+                }
+                Rectangle {
+                    height: 34px;
+                    border-radius: 8px;
+                    background: Theme.surface;
+                    border-width: 1px;
+                    border-color: Theme.line;
+
+                    TextInput {
+                        width: parent.width - 12px;
+                        height: 34px;
+                        color: Theme.text;
+                        text <=> root.desktop-input;
+                        horizontal-alignment: left;
+                        accepted => { root.desktop_key(root.desktop-input); }
+                    }
+                }
             }
 
             Text {
