@@ -18,6 +18,24 @@ pub struct Distro {
 /// التوزيعات المتاحة. كلها معمارية arm64 لأن ده اللي على التليفون.
 pub const CATALOG: &[Distro] = &[
     Distro {
+        id: "debian",
+        name_ar: "دبيان",
+        note_ar: "أخف توزيعة، وكل الأدوات بتشتغل عليها",
+        url: "https://github.com/debuerreotype/docker-debian-artifacts/raw/dist-arm64v8/bookworm/rootfs.tar.xz",
+        url_x86_64: "https://github.com/debuerreotype/docker-debian-artifacts/raw/dist-amd64/bookworm/rootfs.tar.xz",
+        size_kb: 30_000,
+        desktop_extra: true,
+    },
+    Distro {
+        id: "ubuntu",
+        name_ar: "أوبونتو",
+        note_ar: "أحدث حزم، وأثقل شوية",
+        url: "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.3-base-arm64.tar.gz",
+        url_x86_64: "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.3-base-amd64.tar.gz",
+        size_kb: 32_000,
+        desktop_extra: true,
+    },
+    Distro {
         id: "alpine",
         name_ar: "ألباين",
         note_ar: "أصغر حجم وأسرع تشغيل، أدواتها مختلفة",
