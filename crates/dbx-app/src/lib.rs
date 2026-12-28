@@ -460,7 +460,7 @@ pub fn android_main(app: slint::android::AndroidApp) {
         .unwrap_or_else(|| PathBuf::from("/data/local/tmp"));
     let native = native_library_dir();
     // مؤشرات جافا بتتحفظ قبل ما الـ app يتستهلك، عشان جسر شيزوكو يستخدمها بعدين.
-    shizuku::remember(app.vm_as_ptr(), app.context_as_ptr());
+    shizuku::remember(app.vm_as_ptr(), app.activity_as_ptr());
     if let Err(err) = slint::android::init(app) {
         eprintln!("DebianBox: تعذّر تشغيل الواجهة: {err}");
         return;
