@@ -1,55 +1,66 @@
-//! جسر شيزوكو: بينادي دالة Kotlin اللي بتنفّذ أمر بصلاحية شل.
+//! الجسر بين Rust وجافا: شيزوكو والتنزيلات.
 //!
-//! مفيش أي منطق هنا غير النداء: الواجهة بتطلب، والنتيجة بترجع نص.
+//! مفيش أي منطق هنا غير النداء: الواجهة بتطلب، والنتيجة بترجع نص أو رقم.
 
 #[cfg(target_os = "android")]
 mod imp {
     use std::ffi::c_void;
     use std::sync::atomic::{AtomicPtr, Ordering};
 
+    use jni::objects::{JClass, JObject, JString, JValue};
+    use jni::JNIEnv;
+
     static VM: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
-    static CONTEXT: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
+    static ACTIVITY: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
 
     /// بنحفظ مؤشرات جافا مرة واحدة وقت الإقلاع، لأن بعد كده مش بنشوف الـ app تاني.
-    pub fn remember(vm: *mut c_void, context: *mut c_void) {
+    pub fn remember(vm: *mut c_void, activity: *mut c_void) {
         VM.store(vm, Ordering::SeqCst);
-        CONTEXT.store(context, Ordering::SeqCst);
+        ACTIVITY.store(activity, Ordering::SeqCst);
     }
 
-    fn call(method: &str, arg: Option<&str>) -> Result<String, String> {
-        use jni::objects::{JClass, JObject, JString, JValue};
-
+    fn java_vm() -> Result<jni::JavaVM, String> {
         let vm_ptr = VM.load(Ordering::SeqCst);
-        let ctx_ptr = CONTEXT.load(Ordering::SeqCst);
-        if vm_ptr.is_null() || ctx_ptr.is_null() {
+        if vm_ptr.is_null() {
             return Err("مفيش اتصال بجافا".into());
         }
-        let vm = unsafe { jni::JavaVM::from_raw(vm_ptr as *mut jni::sys::JavaVM) }
-            .map_err(|err| format!("{err}"))?;
-        let mut env = vm.attach_current_thread().map_err(|err| format!("{err}"))?;
+        unsafe { jni::JavaVM::from_raw(vm_ptr as *mut jni::sys::JavaVM) }
+            .map_err(|err| format!("{err}"))
+    }
 
-        // أصناف التطبيق مش بتتلقى بـ find_class من خيط أصلي، فبنجيبها بالـ ClassLoader.
-        let context = unsafe { JObject::from_raw(ctx_ptr as jni::sys::jobject) };
+    /// أصناف التطبيق مش بتتلقى بـ find_class من خيط أصلي، فبنجيبها بالـ ClassLoader.
+    fn load_class<'local>(
+        env: &mut JNIEnv<'local>,
+        class_name: &str,
+    ) -> Result<JClass<'local>, String> {
+        let activity_ptr = ACTIVITY.load(Ordering::SeqCst);
+        if activity_ptr.is_null() {
+            return Err("مفيش اتصال بالنشاط".into());
+        }
+        let activity = unsafe { JObject::from_raw(activity_ptr as jni::sys::jobject) };
         let loader = env
-            .call_method(&context, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])
+            .call_method(&activity, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])
             .map_err(|err| format!("{err}"))?
             .l()
             .map_err(|err| format!("{err}"))?;
-        let class_name = env
-            .new_string("com.anir.linuxbox.ShizukuBridge")
-            .map_err(|err| format!("{err}"))?;
+        let name = env.new_string(class_name).map_err(|err| format!("{err}"))?;
         let class = env
             .call_method(
                 &loader,
                 "loadClass",
                 "(Ljava/lang/String;)Ljava/lang/Class;",
-                &[JValue::Object(&class_name)],
+                &[JValue::Object(&name)],
             )
             .map_err(|err| format!("{err}"))?
             .l()
             .map_err(|err| format!("{err}"))?;
-        let class = JClass::from(class);
+        Ok(JClass::from(class))
+    }
 
+    fn call_string(class_name: &str, method: &str, arg: Option<&str>) -> Result<String, String> {
+        let vm = java_vm()?;
+        let mut env = vm.attach_current_thread().map_err(|err| format!("{err}"))?;
+        let class = load_class(&mut env, class_name)?;
         let value = match arg {
             Some(text) => {
                 let input = env.new_string(text).map_err(|err| format!("{err}"))?;
@@ -63,10 +74,9 @@ mod imp {
             None => env.call_static_method(class, method, "()Ljava/lang/String;", &[]),
         }
         .map_err(|err| format!("{err}"))?;
-
         let object = value.l().map_err(|err| format!("{err}"))?;
         if object.is_null() {
-            return Err("رد فاضي من شيزوكو".into());
+            return Err("رد فاضي".into());
         }
         let text: String = env
             .get_string(&JString::from(object))
@@ -75,16 +85,47 @@ mod imp {
         Ok(text)
     }
 
+    fn call_int(class_name: &str, method: &str, arg: &str) -> Result<i32, String> {
+        let vm = java_vm()?;
+        let mut env = vm.attach_current_thread().map_err(|err| format!("{err}"))?;
+        let class = load_class(&mut env, class_name)?;
+        let input = env.new_string(arg).map_err(|err| format!("{err}"))?;
+        let value = env
+            .call_static_method(
+                class,
+                method,
+                "(Ljava/lang/String;)I",
+                &[JValue::Object(&input)],
+            )
+            .map_err(|err| format!("{err}"))?;
+        value.i().map_err(|err| format!("{err}"))
+    }
+
     pub fn state() -> String {
-        call("state", None).unwrap_or_else(|_| "unavailable".into())
+        call_string("com.anir.linuxbox.ShizukuBridge", "state", None)
+            .unwrap_or_else(|_| "unavailable".into())
     }
 
     pub fn request() -> String {
-        call("request", None).unwrap_or_else(|_| "unavailable".into())
+        call_string("com.anir.linuxbox.ShizukuBridge", "request", None)
+            .unwrap_or_else(|_| "unavailable".into())
     }
 
     pub fn shell(command: &str) -> String {
-        call("shell", Some(command)).unwrap_or_else(|err| format!("ERR:{err}"))
+        call_string("com.anir.linuxbox.ShizukuBridge", "shell", Some(command))
+            .unwrap_or_else(|err| format!("ERR:{err}"))
+    }
+
+    pub fn create_download(name: &str) -> Result<i32, String> {
+        call_int("com.anir.linuxbox.StorageBridge", "createDownload", name)
+    }
+
+    pub fn open_backup(name: &str) -> Result<i32, String> {
+        call_int("com.anir.linuxbox.StorageBridge", "openBackup", name)
+    }
+
+    pub fn list_backups() -> String {
+        call_string("com.anir.linuxbox.StorageBridge", "listBackups", None).unwrap_or_default()
     }
 }
 
@@ -92,7 +133,7 @@ mod imp {
 mod imp {
     use std::ffi::c_void;
 
-    pub fn remember(_vm: *mut c_void, _context: *mut c_void) {}
+    pub fn remember(_vm: *mut c_void, _activity: *mut c_void) {}
 
     pub fn state() -> String {
         "unavailable".into()
@@ -105,9 +146,21 @@ mod imp {
     pub fn shell(_command: &str) -> String {
         "ERR:شيزوكو على أندرويد بس".into()
     }
+
+    pub fn create_download(_name: &str) -> Result<i32, String> {
+        Err("التنزيلات على أندرويد بس".into())
+    }
+
+    pub fn open_backup(_name: &str) -> Result<i32, String> {
+        Err("التنزيلات على أندرويد بس".into())
+    }
+
+    pub fn list_backups() -> String {
+        String::new()
+    }
 }
 
-pub use imp::{remember, request, shell, state};
+pub use imp::{create_download, list_backups, open_backup, remember, request, shell, state};
 
 /// حزم بتتنفّذ بصلاحية شل. شيزوكو لازم يفضل شغال عشان الرجوع ممكن.
 const KEEP: &[&str] = &["moe.shizuku.privileged.api"];
