@@ -113,7 +113,7 @@ fn compression(path: &Path) -> Result<Compression> {
 
 /// يفك tar المضغوط، ويحوّل الروابط الصلبة لنسخ لأن أندرويد ما بيدعمهاش في
 /// مجلد التطبيق، ويرفض أي مسار بيحاول يخرج بره مجلد التوزيعة.
-fn extract(archive: &Path, into: &Path) -> Result<()> {
+pub fn extract_archive(archive: &Path, into: &Path) -> Result<()> {
     let kind = compression(archive)?;
     let tar_path: PathBuf = match kind {
         Compression::Xz => {
