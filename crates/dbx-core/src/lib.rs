@@ -7,6 +7,7 @@ pub mod distro;
 pub mod install;
 pub mod paths;
 pub mod proot;
+pub mod rfb;
 pub mod term;
 pub mod pty;
 
@@ -14,4 +15,5 @@ pub use distro::{catalog, Distro};
 pub use install::{install_distro, InstallProgress};
 pub use paths::Paths;
 pub use proot::ProotLauncher;
+pub use rfb::{Frame, RfbClient};
 pub use term::TerminalFilter;
