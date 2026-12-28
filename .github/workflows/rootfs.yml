@@ -31,9 +31,12 @@ jobs:
               xvfb x11vnc dbus dbus-x11 xfce4-session xfwm4 xfce4-panel \
               xfce4-settings xfce4-terminal thunar fonts-dejavu-core ca-certificates xz-utils
             apt-get clean
-            rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+            rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /var/cache/debconf/*
+            rm -rf /usr/share/doc/* /usr/share/man/* /usr/share/info/* /usr/share/lintian/*
+            rm -rf /usr/share/bash-completion/* /var/log/* /tmp/* /var/tmp/*
+            find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name "ar*" ! -name "en*" -exec rm -rf {} +
             cd /
-            tar -cJf /out/ubuntu-xfce-${{ matrix.arch }}.tar.xz --exclude=./proc --exclude=./sys --exclude=./dev .
+            tar -cf - --exclude=./proc --exclude=./sys --exclude=./dev . | xz -9e -T1 > /out/ubuntu-xfce-${{ matrix.arch }}.tar.xz
           '
           ls -l out
 
