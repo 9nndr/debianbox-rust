@@ -21,9 +21,9 @@ pub const CATALOG: &[Distro] = &[
         id: "debian",
         name_ar: "دبيان",
         note_ar: "أخف توزيعة، وكل الأدوات بتشتغل عليها",
-        url: "https://github.com/debuerreotype/docker-debian-artifacts/raw/dist-arm64v8/bookworm/rootfs.tar.xz",
-        url_x86_64: "https://github.com/debuerreotype/docker-debian-artifacts/raw/dist-amd64/bookworm/rootfs.tar.xz",
-        size_kb: 30_000,
+        url: "https://images.linuxcontainers.org/images/debian/bookworm/arm64/default/20261227_05%3A24/rootfs.tar.xz",
+        url_x86_64: "https://images.linuxcontainers.org/images/debian/bookworm/amd64/default/20261227_05%3A24/rootfs.tar.xz",
+        size_kb: 95_000,
         desktop_extra: true,
     },
     Distro {
