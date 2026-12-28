@@ -224,6 +224,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
             }
             let weak = weak.clone();
             let log_path = shared.paths.base().join("shared").join("app.log");
+            let vnc_socket = shared.paths.base().join("shared").join("vnc.sock");
             thread::spawn(move || {
                 command.stdout(std::process::Stdio::piped());
                 command.stderr(std::process::Stdio::piped());
@@ -269,9 +270,12 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                             }
                         });
                     }
-                    match RfbClient::connect("127.0.0.1:5900") {
+                    // الأول سوكت يونكس جوه مجلد التوزيعة، وبعده TCP كاحتياطي.
+                    let attempt = RfbClient::connect_unix(&vnc_socket)
+                        .or_else(|_| RfbClient::connect("127.0.0.1:5900"));
+                    match attempt {
                         Ok(ready) => {
-                            log_to(&log_path, "connected to 5900");
+                            log_to(&log_path, "connected to the VNC server");
                             client = Some(ready);
                             break;
                         }
