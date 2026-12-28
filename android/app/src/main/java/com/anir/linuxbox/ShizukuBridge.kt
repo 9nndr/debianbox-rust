@@ -44,7 +44,7 @@ object ShizukuBridge {
         return try {
             if (!Shizuku.pingBinder()) return "ERR:شيزوكو مش شغال"
             if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) return "ERR:مفيش صلاحية"
-            val process = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
+            val process = newProcess(arrayOf("sh", "-c", command))
             val out = BufferedReader(InputStreamReader(process.inputStream)).readText()
             val err = BufferedReader(InputStreamReader(process.errorStream)).readText()
             process.waitFor()
@@ -52,5 +52,20 @@ object ShizukuBridge {
         } catch (t: Throwable) {
             "ERR:" + (t.message ?: t.javaClass.simpleName)
         }
+    }
+
+    /**
+     * Shizuku.newProcess مكتوبة private في المكتبة، فبنناديها بالانعكاس.
+     * مفيش تصغير للكود في البناء، فالاسم بيفضل زي ما هو.
+     */
+    private fun newProcess(command: Array<String>): Process {
+        val method = Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java,
+        )
+        method.isAccessible = true
+        return method.invoke(null, command, null, null) as Process
     }
 }
