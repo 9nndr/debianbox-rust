@@ -18,18 +18,6 @@ fn be_u32(data: &[u8], offset: usize) -> u32 {
     ])
 }
 
-/// بصمة سريعة للصورة: عيّنة من البايتات، كفاية نعرف بيها إذا الشاشة اتغيّرت.
-fn fingerprint(data: &[u8]) -> u64 {
-    let mut hash: u64 = 0xcbf29ce484222325;
-    let mut i = 0;
-    while i < data.len() {
-        hash ^= data[i] as u64;
-        hash = hash.wrapping_mul(0x100000001b3);
-        i += 61;
-    }
-    hash
-}
-
 struct Masks {
     red: (u32, [u8; 256]),
     green: (u32, [u8; 256]),
@@ -68,14 +56,24 @@ impl Masks {
 
 /// بيقرأ ملف الشاشة ويرجّع صورة RGBA جاهزة للعرض.
 pub fn read_framebuffer(path: &Path) -> Result<Frame> {
-    match read_framebuffer_changed(path, 0)? {
-        Some((frame, _)) => Ok(frame),
+    let mut reader = FrameReader::new();
+    match reader.read(path)? {
+        Some(frame) => Ok(frame),
         None => bail!("الشاشة ما اتغيّرتش"),
     }
 }
 
-/// زي `read_framebuffer` بس بيرجّع None لو الشاشة زي آخر بصمة.
-pub fn read_framebuffer_changed(path: &Path, last: u64) -> Result<Option<(Frame, u64)>> {
+/// قارئ بيحتفظ بآخر صورة قراها، فمش بيرجّع غير اللي اتغيّر فعلاً.
+pub struct FrameReader {
+    last: Vec<u8>,
+}
+
+impl FrameReader {
+    pub fn new() -> Self {
+        FrameReader { last: Vec::new() }
+    }
+
+    pub fn read(&mut self, path: &Path) -> Result<Option<Frame>> {
     let data = std::fs::read(path).with_context(|| format!("قراءة {}", path.display()))?;
     if data.len() < 100 {
         bail!("ملف الشاشة لسه صغير");
@@ -101,8 +99,8 @@ pub fn read_framebuffer_changed(path: &Path, last: u64) -> Result<Option<(Frame,
         bail!("ملف الشاشة ناقص");
     }
 
-    let sig = fingerprint(&data[start..needed]);
-    if sig == last {
+    let payload = &data[start..needed];
+    if payload == &self.last[..] {
         return Ok(None);
     }
 
@@ -146,12 +144,12 @@ pub fn read_framebuffer_changed(path: &Path, last: u64) -> Result<Option<(Frame,
         }
     }
 
-    Ok(Some((
-        Frame {
-            width: width as u16,
-            height: height as u16,
-            pixels,
-        },
-        sig,
-    )))
+    self.last = payload.to_vec();
+
+    Ok(Some(Frame {
+        width: width as u16,
+        height: height as u16,
+        pixels,
+    }))
+}
 }
