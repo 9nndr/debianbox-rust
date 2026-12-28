@@ -293,13 +293,26 @@ jobs:
             sleep 6
             adb exec-out screencap -p > 9b-direct.png
             # كتابة أمر جوه طرفية السطح
-            adb shell input tap 80 592
-            sleep 4
+            # كتابة أمر بلوحة المفاتيح اللي جوه التطبيق
+            adb shell input tap 207 490
+            sleep 2
             adb exec-out screencap -p > 10-typed.png
-            adb shell input text "uname -a"
-            sleep 3
+            adb shell input tap 176 556
+            sleep 1
+            adb shell input tap 19 523
+            sleep 1
+            adb shell input tap 207 556
+            sleep 1
+            adb shell input tap 82 490
+            sleep 1
+            adb shell input tap 41 589
+            sleep 1
+            adb shell input tap 239 556
+            sleep 1
+            adb shell input tap 19 523
+            sleep 2
             adb exec-out screencap -p > 10b-text.png
-            adb shell input keyevent 66
+            adb shell input tap 272 589
             sleep 6
             adb exec-out screencap -p > 11-command.png
             adb shell run-as com.anir.linuxbox cat files/shared/desktop.log > desktop-log.txt 2>&1 || true
