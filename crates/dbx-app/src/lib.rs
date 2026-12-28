@@ -684,8 +684,7 @@ fn pointer_line(x: f32, y: f32, w: f32, h: f32, kind: i32) -> Option<String> {
     let dy = ((y - offset_y) / scale).clamp(0.0, 599.0) as i32;
     let moved = format!("m {dx} {dy}");
     Some(match kind {
-        1 => format!("{moved}\nd"),
-        2 => "u".to_string(),
+        2 => format!("{moved}\nd\nu"),
         _ => moved,
     })
 }
