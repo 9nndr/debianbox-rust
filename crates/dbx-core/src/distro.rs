@@ -15,24 +15,24 @@ pub struct Distro {
     pub desktop_extra: bool,
 }
 
-/// التوزيعات المتاحة. كلها معمارية arm64 لأن ده اللي على التليفون.
+/// التوزيعات المتاحة. الأولى أخف تنزيل فبتظهر أول كارت.
 pub const CATALOG: &[Distro] = &[
-    Distro {
-        id: "debian",
-        name_ar: "دبيان",
-        note_ar: "أخف توزيعة، وكل الأدوات بتشتغل عليها",
-        url: "https://images.linuxcontainers.org/images/debian/bookworm/arm64/default/20261227_05%3A24/rootfs.tar.xz",
-        url_x86_64: "https://images.linuxcontainers.org/images/debian/bookworm/amd64/default/20261227_05%3A24/rootfs.tar.xz",
-        size_kb: 95_000,
-        desktop_extra: true,
-    },
     Distro {
         id: "ubuntu",
         name_ar: "أوبونتو",
-        note_ar: "أحدث حزم، وأثقل شوية",
+        note_ar: "عيلة دبيان، وأسهل في التسطيب",
         url: "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.3-base-arm64.tar.gz",
         url_x86_64: "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.3-base-amd64.tar.gz",
-        size_kb: 32_000,
+        size_kb: 30_000,
+        desktop_extra: true,
+    },
+    Distro {
+        id: "debian",
+        name_ar: "دبيان",
+        note_ar: "دبيان الأصلية، تنزيلها أكبر",
+        url: "https://images.linuxcontainers.org/images/debian/bookworm/arm64/default/20261227_05%3A24/rootfs.tar.xz",
+        url_x86_64: "https://images.linuxcontainers.org/images/debian/bookworm/amd64/default/20261227_05%3A24/rootfs.tar.xz",
+        size_kb: 92_710,
         desktop_extra: true,
     },
     Distro {
@@ -41,7 +41,7 @@ pub const CATALOG: &[Distro] = &[
         note_ar: "أصغر حجم وأسرع تشغيل، أدواتها مختلفة",
         url: "https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/aarch64/alpine-minirootfs-3.20.3-aarch64.tar.gz",
         url_x86_64: "https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/x86_64/alpine-minirootfs-3.20.3-x86_64.tar.gz",
-        size_kb: 3_500,
+        size_kb: 3_409,
         desktop_extra: true,
     },
 ];
