@@ -345,6 +345,10 @@ jobs:
             adb exec-out screencap -p > 15-tools.png
             adb shell run-as com.anir.linuxbox cat files/shared/desktop.log > desktop-log.txt 2>&1 || true
             adb shell run-as com.anir.linuxbox cat files/shared/app.log > app-log.txt 2>&1 || true
+            adb shell run-as com.anir.linuxbox cat files/shared/x11vnc.log > x11vnc-log.txt 2>&1 || true
+            adb shell run-as com.anir.linuxbox cat files/shared/x11vnc.out > x11vnc-out.txt 2>&1 || true
+            tail -30 x11vnc-log.txt || true
+            tail -20 x11vnc-out.txt || true
             tail -40 desktop-log.txt || true
             tail -40 app-log.txt || true
             adb logcat -d -b crash > crash.txt 2>&1 || true
