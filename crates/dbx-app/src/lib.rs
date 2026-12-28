@@ -356,6 +356,17 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
         });
     }
 
+    {
+        let weak = window.as_weak();
+        window.on_desktop_backspace(move || {
+            if let Some(ui) = weak.upgrade() {
+                let mut s = ui.get_desktop_input().to_string();
+                s.pop();
+                ui.set_desktop_input(s.into());
+            }
+        });
+    }
+
     // إرسال سطر للترمنل
     {
         let shared = shared.clone();
