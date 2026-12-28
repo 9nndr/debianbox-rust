@@ -301,22 +301,43 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                     }
                 });
 
+                // الشاشة بتيجي من VNC اللي جوه التوزيعة. ملف Xvfb احتياطي لو VNC مفتحش.
+                let mut vnc = None;
+                for _ in 0..20 {
+                    match dbx_core::RfbClient::connect("127.0.0.1:5900") {
+                        Ok(client) => {
+                            log_to(&log_path, "vnc connected");
+                            vnc = Some(client);
+                            break;
+                        }
+                        Err(err) => {
+                            log_to(&log_path, &format!("vnc retry: {err:#}"));
+                            std::thread::sleep(std::time::Duration::from_millis(500));
+                        }
+                    }
+                }
+
                 let mut reader = dbx_core::fb::FrameReader::new();
                 let mut frames: u32 = 0;
                 let mut polls: u32 = 0;
-                let mut skipped: u32 = 0;
                 let mut convert_ms: f64 = 0.0;
+                let mut vnc_errors: u32 = 0;
                 let mut last_log = std::time::Instant::now();
                 let pending = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
                 loop {
                     let t0 = std::time::Instant::now();
                     polls += 1;
-                    match reader.read(&fb_path) {
+                    let result = match vnc.as_mut() {
+                        Some(client) => client.update().map(Some),
+                        None => reader.read(&fb_path),
+                    };
+                    match result {
                         Ok(Some(frame)) => {
+                            vnc_errors = 0;
                             frames += 1;
                             convert_ms += t0.elapsed().as_secs_f64() * 1000.0;
                             if pending.load(std::sync::atomic::Ordering::Relaxed) {
-                                skipped += 1;
+                                // الواجهة لسه بترسم اللي قبلها
                             } else {
                                 pending.store(true, std::sync::atomic::Ordering::Relaxed);
                                 let weak = weak.clone();
@@ -339,23 +360,29 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                                 log_to(
                                     &log_path,
                                     &format!(
-                                        "frames {frames} polls {polls}: {:.1} fps, convert {:.1} ms, skipped {skipped}",
+                                        "frames {frames} polls {polls}: {:.1} fps, convert {:.1} ms",
                                         40.0 / secs,
                                         convert_ms / 40.0
                                     ),
                                 );
                                 last_log = std::time::Instant::now();
                                 convert_ms = 0.0;
-                                skipped = 0;
                             }
-                            std::thread::sleep(std::time::Duration::from_millis(30));
+                            if vnc.is_none() {
+                                std::thread::sleep(std::time::Duration::from_millis(30));
+                            }
                         }
                         Ok(None) => {
                             std::thread::sleep(std::time::Duration::from_millis(15));
                         }
                         Err(err) => {
+                            vnc_errors += 1;
                             log_to(&log_path, &format!("frame error: {err:#}"));
-                            std::thread::sleep(std::time::Duration::from_millis(500));
+                            if vnc_errors >= 5 {
+                                log_to(&log_path, "vnc lost, back to the file");
+                                vnc = None;
+                            }
+                            std::thread::sleep(std::time::Duration::from_millis(200));
                         }
                     }
                 }
