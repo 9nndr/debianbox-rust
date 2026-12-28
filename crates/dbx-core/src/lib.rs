@@ -8,6 +8,7 @@ pub mod install;
 pub mod paths;
 pub mod proot;
 pub mod rfb;
+pub mod settings;
 pub mod term;
 pub mod pty;
 
