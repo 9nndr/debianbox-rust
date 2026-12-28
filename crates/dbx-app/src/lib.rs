@@ -225,6 +225,12 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
             let weak = weak.clone();
             let log_path = shared.paths.base().join("shared").join("app.log");
             let fb_path = shared.paths.base().join("shared").join("Xvfb_screen0");
+            let socket_path = shared
+                .paths
+                .rootfs(id.as_str())
+                .join("tmp")
+                .join(".X11-unix")
+                .join("X1");
             thread::spawn(move || {
                 command.stdout(std::process::Stdio::piped());
                 command.stderr(std::process::Stdio::piped());
@@ -301,46 +307,39 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                     }
                 });
 
-                // الشاشة بتيجي من VNC اللي جوه التوزيعة. ملف Xvfb احتياطي لو VNC مفتحش.
-                let mut vnc = None;
-                'connect: for _ in 0..30 {
-                    for address in ["127.0.0.1:5900", "[::1]:5900"] {
-                        match dbx_core::RfbClient::connect(address) {
-                            Ok(client) => {
-                                log_to(&log_path, &format!("vnc connected on {address}"));
-                                vnc = Some(client);
-                                break 'connect;
-                            }
-                            Err(err) => {
-                                log_to(&log_path, &format!("vnc retry {address}: {err:#}"));
-                            }
-                        }
+                // الشاشة: X11 مباشرة، وإلا VNC، وإلا ملف Xvfb.
+                let socket = socket_path;
+                let (mut source, mut how) = dbx_core::ScreenSource::open(
+                    &socket,
+                    "127.0.0.1:5900",
+                );
+                for _ in 0..10 {
+                    if !source.is_file() {
+                        break;
                     }
                     std::thread::sleep(std::time::Duration::from_millis(500));
+                    let (again, note) = dbx_core::ScreenSource::open(&socket, "127.0.0.1:5900");
+                    source = again;
+                    how = note;
                 }
+                log_to(&log_path, &format!("screen source: {how}"));
 
-                let mut reader = dbx_core::fb::FrameReader::new();
                 let mut frames: u32 = 0;
                 let mut polls: u32 = 0;
                 let mut convert_ms: f64 = 0.0;
-                let mut vnc_errors: u32 = 0;
+                let mut errors: u32 = 0;
                 let mut last_log = std::time::Instant::now();
                 let pending = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
                 loop {
                     let t0 = std::time::Instant::now();
                     polls += 1;
-                    let result = match vnc.as_mut() {
-                        Some(client) => client.update().map(Some),
-                        None => reader.read(&fb_path),
-                    };
+                    let result = source.next(&fb_path);
                     match result {
                         Ok(Some(frame)) => {
-                            vnc_errors = 0;
+                            errors = 0;
                             frames += 1;
                             convert_ms += t0.elapsed().as_secs_f64() * 1000.0;
-                            if pending.load(std::sync::atomic::Ordering::Relaxed) {
-                                // الواجهة لسه بترسم اللي قبلها
-                            } else {
+                            if !pending.load(std::sync::atomic::Ordering::Relaxed) {
                                 pending.store(true, std::sync::atomic::Ordering::Relaxed);
                                 let weak = weak.clone();
                                 let flag = pending.clone();
@@ -362,7 +361,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                                 log_to(
                                     &log_path,
                                     &format!(
-                                        "frames {frames} polls {polls}: {:.1} fps, convert {:.1} ms",
+                                        "frames {frames} polls {polls} [{how}]: {:.1} fps, convert {:.1} ms",
                                         40.0 / secs,
                                         convert_ms / 40.0
                                     ),
@@ -370,7 +369,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                                 last_log = std::time::Instant::now();
                                 convert_ms = 0.0;
                             }
-                            if vnc.is_none() {
+                            if source.is_file() {
                                 std::thread::sleep(std::time::Duration::from_millis(30));
                             }
                         }
@@ -378,11 +377,16 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                             std::thread::sleep(std::time::Duration::from_millis(15));
                         }
                         Err(err) => {
-                            vnc_errors += 1;
+                            errors += 1;
                             log_to(&log_path, &format!("frame error: {err:#}"));
-                            if vnc_errors >= 5 {
-                                log_to(&log_path, "vnc lost, back to the file");
-                                vnc = None;
+                            if errors == 3 {
+                                let (again, note) = dbx_core::ScreenSource::open(
+                                    &socket,
+                                    "127.0.0.1:5900",
+                                );
+                                source = again;
+                                how = note;
+                                log_to(&log_path, &format!("screen source again: {how}"));
                             }
                             std::thread::sleep(std::time::Duration::from_millis(200));
                         }
