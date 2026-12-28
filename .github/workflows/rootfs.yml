@@ -29,7 +29,7 @@ jobs:
             apt-get update
             apt-get install -y --no-install-recommends \
               xvfb x11vnc dbus dbus-x11 xfce4-session xfwm4 xfce4-panel \
-              xfce4-settings xfce4-terminal thunar fonts-dejavu-core ca-certificates
+              xfce4-settings xfce4-terminal thunar fonts-dejavu-core ca-certificates xz-utils
             apt-get clean
             rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
             cd /
