@@ -170,7 +170,15 @@ fi
 export DISPLAY=:1
 Xvfb :1 -screen 0 800x600x24 -nolisten tcp -fbdir /root/shared >/dev/null 2>&1 &
 XVFB=$!
-sleep 3
+sleep 2
+# VNC على اللوكال هوست: التطبيق بيقرا الشاشة منه أسرع بكتير من ملف Xvfb.
+if command -v x11vnc >/dev/null 2>&1; then
+  x11vnc -display :1 -rfbport 5900 -localhost -forever -shared -nopw -quiet -norc >/root/shared/x11vnc.log 2>&1 &
+  log "vnc on 5900"
+else
+  log "x11vnc missing"
+fi
+sleep 1
 if command -v xfce4-session >/dev/null 2>&1; then
   log "xfce4-session ok"
   if command -v dbus-run-session >/dev/null 2>&1; then
