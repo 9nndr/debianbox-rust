@@ -301,7 +301,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                     }
                 });
 
-                let mut last_sig: u64 = 0;
+                let mut reader = dbx_core::fb::FrameReader::new();
                 let mut frames: u32 = 0;
                 let mut skipped: u32 = 0;
                 let mut convert_ms: f64 = 0.0;
@@ -309,9 +309,8 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                 let pending = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
                 loop {
                     let t0 = std::time::Instant::now();
-                    match dbx_core::fb::read_framebuffer_changed(&fb_path, last_sig) {
-                        Ok(Some((frame, sig))) => {
-                            last_sig = sig;
+                    match reader.read(&fb_path) {
+                        Ok(Some(frame)) => {
                             frames += 1;
                             convert_ms += t0.elapsed().as_secs_f64() * 1000.0;
                             if pending.load(std::sync::atomic::Ordering::Relaxed) {
