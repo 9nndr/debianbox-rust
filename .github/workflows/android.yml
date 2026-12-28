@@ -285,7 +285,9 @@ jobs:
             sleep 420
             adb exec-out screencap -p > 8-desktop.png
             adb shell run-as com.anir.linuxbox cat files/shared/desktop.log > desktop-log.txt 2>&1 || true
+            adb shell run-as com.anir.linuxbox cat files/shared/app.log > app-log.txt 2>&1 || true
             tail -40 desktop-log.txt || true
+            tail -40 app-log.txt || true
             adb logcat -d -b crash > crash.txt 2>&1 || true
             adb logcat -d > logcat.txt 2>&1 || true
             grep -i "DebianBox:" logcat.txt | tail -20 || true
@@ -306,6 +308,7 @@ jobs:
             7-desktop-loading.png
             8-desktop.png
             desktop-log.txt
+            app-log.txt
             files.txt
             logcat.txt
             crash.txt
