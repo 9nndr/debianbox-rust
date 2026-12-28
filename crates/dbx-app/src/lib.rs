@@ -301,9 +301,24 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                     }
                 });
 
+                let mut last_sig: u64 = 0;
+                let mut frames: u32 = 0;
+                let mut started = std::time::Instant::now();
                 loop {
-                    match dbx_core::fb::read_framebuffer(&fb_path) {
-                        Ok(frame) => {
+                    match dbx_core::fb::read_framebuffer_changed(&fb_path, last_sig) {
+                        Ok(Some((frame, sig))) => {
+                            last_sig = sig;
+                            frames += 1;
+                            if frames % 40 == 0 {
+                                let secs = started.elapsed().as_secs_f32().max(0.001);
+                                log_to(
+                                    &log_path,
+                                    &format!(
+                                        "frames {frames} in {secs:.1}s = {:.1} fps",
+                                        frames as f32 / secs
+                                    ),
+                                );
+                            }
                             let weak = weak.clone();
                             let _ = slint::invoke_from_event_loop(move || {
                                 if let Some(ui) = weak.upgrade() {
@@ -316,7 +331,10 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                                     ui.set_desktop_image(slint::Image::from_rgba8(buffer));
                                 }
                             });
-                            std::thread::sleep(std::time::Duration::from_millis(150));
+                            std::thread::sleep(std::time::Duration::from_millis(40));
+                        }
+                        Ok(None) => {
+                            std::thread::sleep(std::time::Duration::from_millis(20));
                         }
                         Err(err) => {
                             log_to(&log_path, &format!("frame error: {err:#}"));
