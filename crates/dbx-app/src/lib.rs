@@ -303,38 +303,54 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
                 let mut last_sig: u64 = 0;
                 let mut frames: u32 = 0;
-                let mut started = std::time::Instant::now();
+                let mut skipped: u32 = 0;
+                let mut convert_ms: f64 = 0.0;
+                let mut last_log = std::time::Instant::now();
+                let pending = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
                 loop {
+                    let t0 = std::time::Instant::now();
                     match dbx_core::fb::read_framebuffer_changed(&fb_path, last_sig) {
                         Ok(Some((frame, sig))) => {
                             last_sig = sig;
                             frames += 1;
+                            convert_ms += t0.elapsed().as_secs_f64() * 1000.0;
+                            if pending.load(std::sync::atomic::Ordering::Relaxed) {
+                                skipped += 1;
+                            } else {
+                                pending.store(true, std::sync::atomic::Ordering::Relaxed);
+                                let weak = weak.clone();
+                                let flag = pending.clone();
+                                let _ = slint::invoke_from_event_loop(move || {
+                                    if let Some(ui) = weak.upgrade() {
+                                        let buffer =
+                                            slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                                                &frame.pixels,
+                                                frame.width as u32,
+                                                frame.height as u32,
+                                            );
+                                        ui.set_desktop_image(slint::Image::from_rgba8(buffer));
+                                    }
+                                    flag.store(false, std::sync::atomic::Ordering::Relaxed);
+                                });
+                            }
                             if frames % 40 == 0 {
-                                let secs = started.elapsed().as_secs_f32().max(0.001);
+                                let secs = last_log.elapsed().as_secs_f32().max(0.001);
                                 log_to(
                                     &log_path,
                                     &format!(
-                                        "frames {frames} in {secs:.1}s = {:.1} fps",
-                                        frames as f32 / secs
+                                        "frames {frames}: {:.1} fps, convert {:.1} ms, skipped {skipped}",
+                                        40.0 / secs,
+                                        convert_ms / 40.0
                                     ),
                                 );
+                                last_log = std::time::Instant::now();
+                                convert_ms = 0.0;
+                                skipped = 0;
                             }
-                            let weak = weak.clone();
-                            let _ = slint::invoke_from_event_loop(move || {
-                                if let Some(ui) = weak.upgrade() {
-                                    let buffer =
-                                        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
-                                            &frame.pixels,
-                                            frame.width as u32,
-                                            frame.height as u32,
-                                        );
-                                    ui.set_desktop_image(slint::Image::from_rgba8(buffer));
-                                }
-                            });
-                            std::thread::sleep(std::time::Duration::from_millis(40));
+                            std::thread::sleep(std::time::Duration::from_millis(30));
                         }
                         Ok(None) => {
-                            std::thread::sleep(std::time::Duration::from_millis(20));
+                            std::thread::sleep(std::time::Duration::from_millis(15));
                         }
                         Err(err) => {
                             log_to(&log_path, &format!("frame error: {err:#}"));
