@@ -284,6 +284,19 @@ jobs:
             adb exec-out screencap -p > 7-desktop-loading.png
             sleep 420
             adb exec-out screencap -p > 8-desktop.png
+            # لمسة على السطح: المفروض المؤشر يتحرك
+            adb shell input tap 160 300
+            sleep 4
+            adb exec-out screencap -p > 9-touch.png
+            # كتابة أمر جوه طرفية السطح
+            adb shell input tap 120 597
+            sleep 3
+            adb shell input text "uname -a"
+            sleep 3
+            adb exec-out screencap -p > 10-typed.png
+            adb shell input tap 285 597
+            sleep 6
+            adb exec-out screencap -p > 11-command.png
             adb shell run-as com.anir.linuxbox cat files/shared/desktop.log > desktop-log.txt 2>&1 || true
             adb shell run-as com.anir.linuxbox cat files/shared/app.log > app-log.txt 2>&1 || true
             tail -40 desktop-log.txt || true
@@ -307,6 +320,9 @@ jobs:
             6-install.png
             7-desktop-loading.png
             8-desktop.png
+            9-touch.png
+            10-typed.png
+            11-command.png
             desktop-log.txt
             app-log.txt
             files.txt
