@@ -121,6 +121,13 @@ const DESKTOP_SCRIPT: &str = r#"
 mkdir -p /root/shared 2>/dev/null
 exec >>/root/shared/desktop.log 2>&1
 echo "--- desktop $(date) ---"
+echo "kernel: $(uname -a)"
+if mv /etc/hostname /etc/hostname.dbx 2>/dev/null; then
+  echo "rename: ok"
+  mv /etc/hostname.dbx /etc/hostname 2>/dev/null
+else
+  echo "rename: FAILED"
+fi
 export DEBIAN_FRONTEND=noninteractive
 log() { echo "desktop: $*"; }
 
