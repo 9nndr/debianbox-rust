@@ -205,7 +205,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
         let shared = shared.clone();
         window.on_open_desktop(move |id| {
             let launcher = ProotLauncher::new(shared.paths.clone());
-            let command = match launcher.desktop_command(id.as_str()) {
+            let mut command = match launcher.desktop_command(id.as_str()) {
                 Ok(command) => command,
                 Err(err) => {
                     eprintln!("DebianBox: تعذّر تجهيز سطح المكتب: {err}");
