@@ -58,4 +58,7 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-ktx:1.9.3")
+    // شيزوكو: صلاحية شل من غير روت. الدوال بتتنادى من Rust عن طريق ShizukuBridge.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }
