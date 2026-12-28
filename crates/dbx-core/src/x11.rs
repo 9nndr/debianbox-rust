@@ -138,6 +138,22 @@ impl X11 {
         })
     }
 
+    pub fn describe(&self) -> String {
+        format!(
+            "root {:#x} {}x{} depth {} bpp {} pad {} lsb {} masks {:#x}/{:#x}/{:#x}",
+            self.root,
+            self.width,
+            self.height,
+            self.depth,
+            self.bpp,
+            self.scanline_pad,
+            self.lsb_first,
+            self.masks[0].0,
+            self.masks[1].0,
+            self.masks[2].0
+        )
+    }
+
     pub fn size(&self) -> (u16, u16) {
         (self.width, self.height)
     }
@@ -164,7 +180,19 @@ impl X11 {
         let mut head = [0u8; 32];
         self.stream.read_exact(&mut head)?;
         if head[0] != 1 {
-            bail!("GetImage اترفض: {:#x}", head[0]);
+            bail!(
+                "GetImage اترفض: kind {:#x} code {} bad {} major {} minor {} (root {:#x} {}x{} depth {} bpp {})",
+                head[0],
+                head[1],
+                le32(&head, 4),
+                head[10],
+                le16(&head, 8),
+                self.root,
+                self.width,
+                self.height,
+                self.depth,
+                self.bpp
+            );
         }
         let len = le32(&head, 4) as usize * 4;
         let mut data = vec![0u8; len];
