@@ -207,7 +207,18 @@ else
 fi
 # نافذة طرفية جوه السطح عشان يبان إن الكتابة بتوصل.
 if command -v xfce4-terminal >/dev/null 2>&1; then
-  ( sleep 5; xfce4-terminal --geometry=80x24 >/dev/null 2>&1 ) &
+  (
+    sleep 5
+    xfce4-terminal --geometry=80x24 >/dev/null 2>&1 &
+    sleep 6
+    # نخلّي التركيز على الطرفية عشان الكتابة تدخلها.
+    wid=$(xdotool search --class xfce4-terminal 2>/dev/null | head -1)
+    if [ -n "$wid" ]; then
+      xdotool windowactivate "$wid" >/dev/null 2>&1
+      xdotool windowfocus "$wid" >/dev/null 2>&1
+      echo "input: terminal focused" >> /root/shared/desktop.log
+    fi
+  ) &
 fi
 sleep 2
 if [ -e /root/shared/Xvfb_screen0 ]; then
