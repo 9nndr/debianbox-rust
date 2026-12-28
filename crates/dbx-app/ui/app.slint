@@ -13,7 +13,7 @@ export struct DistroRow {
 
 export component MainWindow inherits Window {
     title: "DebianBox";
-    background: #0B0F14;
+    background: (root.light-theme ? #F4F6F9 : #0B0F14);
     default-font-family: "Noto Naskh Arabic";
 
     in property <[DistroRow]> distros;
@@ -27,6 +27,11 @@ export component MainWindow inherits Window {
     in-out property <image> desktop-image;
     in-out property <string> bg-status: "";
     in-out property <string> bg-log: "";
+    in-out property <bool> light-theme: false;
+    in-out property <float> font-scale: 1.0;
+    in-out property <string> settings-perms: "";
+    in-out property <string> settings-space: "";
+    in-out property <string> version-text: "1.0.0";
 
     callback install(string);
     callback open_terminal(string);
@@ -40,6 +45,10 @@ export component MainWindow inherits Window {
     callback open_soon();
     callback shizuku_request();
     callback bg_run(int);
+    callback toggle_theme();
+    callback set_font(int);
+    callback open_settings();
+    callback open_backup();
 
     VerticalLayout {
         padding: 0;
@@ -47,7 +56,7 @@ export component MainWindow inherits Window {
         // الشريط العلوي
         Rectangle {
             height: 64px;
-            background: #0F151C;
+            background: (root.light-theme ? #FFFFFF : #0F151C);
             HorizontalLayout {
                 padding-left: 16px;
                 padding-right: 16px;
@@ -56,18 +65,18 @@ export component MainWindow inherits Window {
 
                 Text {
                     text: "DebianBox";
-                    color: #E8EEF6;
-                    font-size: 20px;
+                    color: (root.light-theme ? #101821 : #E8EEF6);
+                    font-size: 20px * root.font-scale;
                     font-weight: 700;
                     vertical-alignment: center;
                 }
                 Text {
                     text: "لينكس على تليفونك";
-                    color: #7C8A9C;
-                    font-size: 12px;
+                    color: (root.light-theme ? #5A6774 : #7C8A9C);
+                    font-size: 12px * root.font-scale;
                     vertical-alignment: center;
                 }
-                if root.screen == 0 || root.screen == 6 : Button {
+                if root.screen == 0 || root.screen == 6 || root.screen == 7 : Button {
                     width: 84px;
                     height: 30px;
                     text: "رجوع";
@@ -86,9 +95,9 @@ export component MainWindow inherits Window {
                 for row in root.distros : Rectangle {
                     height: 92px;
                     border-radius: 14px;
-                    background: #131A22;
+                    background: (root.light-theme ? #FFFFFF : #131A22);
                     border-width: 1px;
-                    border-color: #1E2733;
+                    border-color: (root.light-theme ? #DCE3EA : #1E2733);
 
                     HorizontalLayout {
                         padding: 14px;
@@ -126,22 +135,22 @@ export component MainWindow inherits Window {
 
                             Text {
                                 text: row.name;
-                                color: #E8EEF6;
-                                font-size: 16px;
+                                color: (root.light-theme ? #101821 : #E8EEF6);
+                                font-size: 16px * root.font-scale;
                                 font-weight: 600;
                                 horizontal-alignment: right;
                             }
                             Text {
                                 text: row.note;
-                                color: #7C8A9C;
-                                font-size: 12px;
+                                color: (root.light-theme ? #5A6774 : #7C8A9C);
+                                font-size: 12px * root.font-scale;
                                 wrap: word-wrap;
                                 horizontal-alignment: right;
                             }
                             Text {
                                 text: row.size + (row.installed ? "  ·  متسطبة" : "");
                                 color: #4F7DF3;
-                                font-size: 11px;
+                                font-size: 11px * root.font-scale;
                                 horizontal-alignment: right;
                             }
                         }
@@ -187,12 +196,12 @@ export component MainWindow inherits Window {
                     Button {
                         height: 64px;
                         text: "الإعدادات";
-                        clicked => { root.open_soon(); }
+                        clicked => { root.open_settings(); }
                     }
                     Button {
                         height: 64px;
                         text: "نسخ احتياطي";
-                        clicked => { root.open_soon(); }
+                        clicked => { root.open_backup(); }
                     }
                 }
             }
@@ -204,7 +213,7 @@ export component MainWindow inherits Window {
 
             Rectangle {
                 height: 48px;
-                background: #0F151C;
+                background: (root.light-theme ? #FFFFFF : #0F151C);
                 HorizontalLayout {
                     padding: 8px;
                     alignment: end;
@@ -217,8 +226,8 @@ export component MainWindow inherits Window {
                     }
                     Text {
                         text: "إدارة الخلفية";
-                        color: #E8EEF6;
-                        font-size: 14px;
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 14px * root.font-scale;
                         vertical-alignment: center;
                     }
                 }
@@ -232,8 +241,8 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: root.bg-status;
-                        color: #7C8A9C;
-                        font-size: 13px;
+                        color: (root.light-theme ? #5A6774 : #7C8A9C);
+                        font-size: 13px * root.font-scale;
                         wrap: word-wrap;
                         horizontal-alignment: right;
                     }
@@ -245,8 +254,8 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: "تشغيل في الخلفية";
-                        color: #E8EEF6;
-                        font-size: 15px;
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 15px * root.font-scale;
                         font-weight: 600;
                         horizontal-alignment: right;
                     }
@@ -263,8 +272,8 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: "بيانات الخلفية";
-                        color: #E8EEF6;
-                        font-size: 15px;
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 15px * root.font-scale;
                         font-weight: 600;
                         horizontal-alignment: right;
                     }
@@ -281,15 +290,15 @@ export component MainWindow inherits Window {
 
                     Text {
                         text: "المستثنى: شيزوكو بس، عشان تقدر ترجّع كل حاجة في أي وقت.";
-                        color: #7C8A9C;
-                        font-size: 12px;
+                        color: (root.light-theme ? #5A6774 : #7C8A9C);
+                        font-size: 12px * root.font-scale;
                         wrap: word-wrap;
                         horizontal-alignment: right;
                     }
                     Text {
                         text: root.bg-log;
                         color: #4F7DF3;
-                        font-size: 12px;
+                        font-size: 12px * root.font-scale;
                         wrap: word-wrap;
                         horizontal-alignment: right;
                     }
@@ -297,14 +306,130 @@ export component MainWindow inherits Window {
             }
         }
 
-        // شاشة مؤقتة لللى لسه بيتبني
+        // الإعدادات
         if root.screen == 6 : VerticalLayout {
+            padding: 0;
+
+            Rectangle {
+                height: 48px;
+                background: (root.light-theme ? #FFFFFF : #0F151C);
+                HorizontalLayout {
+                    padding: 8px;
+                    alignment: end;
+                    spacing: 8px;
+                    Button {
+                        width: 84px;
+                        height: 32px;
+                        text: "رجوع";
+                        clicked => { root.back(); }
+                    }
+                    Text {
+                        text: "الإعدادات";
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 14px * root.font-scale;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            ScrollView {
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 8px;
+                    alignment: start;
+
+                    Text {
+                        text: "الثيم";
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 15px * root.font-scale;
+                        font-weight: 600;
+                        horizontal-alignment: right;
+                    }
+                    Button {
+                        height: 40px;
+                        text: root.light-theme ? "خلّيه غامق" : "خلّيه فاتح";
+                        clicked => { root.toggle_theme(); }
+                    }
+
+                    Text {
+                        text: "حجم الخط";
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 15px * root.font-scale;
+                        font-weight: 600;
+                        horizontal-alignment: right;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Button {
+                            height: 40px;
+                            text: "صغير";
+                            clicked => { root.set_font(0); }
+                        }
+                        Button {
+                            height: 40px;
+                            text: "وسط";
+                            clicked => { root.set_font(1); }
+                        }
+                        Button {
+                            height: 40px;
+                            text: "كبير";
+                            clicked => { root.set_font(2); }
+                        }
+                    }
+
+                    Text {
+                        text: "الصلاحيات";
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 15px * root.font-scale;
+                        font-weight: 600;
+                        horizontal-alignment: right;
+                    }
+                    Text {
+                        text: root.settings-perms;
+                        color: (root.light-theme ? #5A6774 : #7C8A9C);
+                        font-size: 12px * root.font-scale;
+                        wrap: word-wrap;
+                        horizontal-alignment: right;
+                    }
+                    Button {
+                        height: 40px;
+                        text: "اطلب صلاحية شيزوكو";
+                        clicked => { root.shizuku_request(); }
+                    }
+
+                    Text {
+                        text: "المساحة على التخزين";
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 15px * root.font-scale;
+                        font-weight: 600;
+                        horizontal-alignment: right;
+                    }
+                    Text {
+                        text: root.settings-space;
+                        color: (root.light-theme ? #5A6774 : #7C8A9C);
+                        font-size: 12px * root.font-scale;
+                        wrap: word-wrap;
+                        horizontal-alignment: right;
+                    }
+
+                    Text {
+                        text: "الإصدار " + root.version-text;
+                        color: (root.light-theme ? #5A6774 : #7C8A9C);
+                        font-size: 12px * root.font-scale;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+        }
+
+        // النسخ الاحتياطي
+        if root.screen == 7 : VerticalLayout {
             padding: 24px;
             alignment: center;
             Text {
-                text: "الحتة دي لسه بتتبني.";
-                color: #E8EEF6;
-                font-size: 15px;
+                text: "النسخ الاحتياطي لسه بتتبني.";
+                color: (root.light-theme ? #101821 : #E8EEF6);
+                font-size: 15px * root.font-scale;
                 horizontal-alignment: right;
                 wrap: word-wrap;
             }
@@ -318,15 +443,15 @@ export component MainWindow inherits Window {
 
             Text {
                 text: "بثبّت " + root.current-name;
-                color: #E8EEF6;
-                font-size: 18px;
+                color: (root.light-theme ? #101821 : #E8EEF6);
+                font-size: 18px * root.font-scale;
                 font-weight: 600;
                 horizontal-alignment: right;
             }
             Rectangle {
                 height: 10px;
                 border-radius: 5px;
-                background: #1B2430;
+                background: (root.light-theme ? #E4E9F0 : #1B2430);
                 Rectangle {
                     width: parent.width * root.progress;
                     height: parent.height;
@@ -336,14 +461,14 @@ export component MainWindow inherits Window {
             }
             Text {
                 text: root.stage-text;
-                color: #7C8A9C;
-                font-size: 12px;
+                color: (root.light-theme ? #5A6774 : #7C8A9C);
+                font-size: 12px * root.font-scale;
                 horizontal-alignment: right;
             }
             Text {
                 text: root.error-text;
                 color: #F06464;
-                font-size: 12px;
+                font-size: 12px * root.font-scale;
                 wrap: word-wrap;
                 horizontal-alignment: right;
             }
@@ -361,7 +486,7 @@ export component MainWindow inherits Window {
 
             Rectangle {
                 height: 48px;
-                background: #0F151C;
+                background: (root.light-theme ? #FFFFFF : #0F151C);
                 HorizontalLayout {
                     padding: 8px;
                     alignment: end;
@@ -374,8 +499,8 @@ export component MainWindow inherits Window {
                     }
                     Text {
                         text: "سطح المكتب";
-                        color: #E8EEF6;
-                        font-size: 14px;
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 14px * root.font-scale;
                         vertical-alignment: center;
                     }
                 }
@@ -388,8 +513,8 @@ export component MainWindow inherits Window {
 
             Text {
                 text: root.stage-text;
-                color: #7C8A9C;
-                font-size: 12px;
+                color: (root.light-theme ? #5A6774 : #7C8A9C);
+                font-size: 12px * root.font-scale;
                 horizontal-alignment: right;
             }
         }
@@ -400,7 +525,7 @@ export component MainWindow inherits Window {
 
             Rectangle {
                 height: 48px;
-                background: #0F151C;
+                background: (root.light-theme ? #FFFFFF : #0F151C);
                 HorizontalLayout {
                     padding: 8px;
                     alignment: end;
@@ -413,8 +538,8 @@ export component MainWindow inherits Window {
                     }
                     Text {
                         text: "الترمنل";
-                        color: #E8EEF6;
-                        font-size: 14px;
+                        color: (root.light-theme ? #101821 : #E8EEF6);
+                        font-size: 14px * root.font-scale;
                         vertical-alignment: center;
                     }
                 }
@@ -430,7 +555,7 @@ export component MainWindow inherits Window {
                         Text {
                             text: root.terminal-text;
                             color: #C8D3E0;
-                            font-size: 12px;
+                            font-size: 12px * root.font-scale;
                             font-family: "monospace";
                             wrap: word-wrap;
                             horizontal-alignment: left;
@@ -457,15 +582,15 @@ export component MainWindow inherits Window {
                             height: 34px;
                             width: parent.width - 82px;
                             border-radius: 8px;
-                            background: #131A22;
+                            background: (root.light-theme ? #FFFFFF : #131A22);
                             border-width: 1px;
-                            border-color: #2A3644;
+                            border-color: (root.light-theme ? #C9D2DC : #2A3644);
 
                         TextInput {
                             width: parent.width - 16px;
                             height: 34px;
                             horizontal-alignment: left;
-                            color: #E8EEF6;
+                            color: (root.light-theme ? #101821 : #E8EEF6);
                             text <=> root.input-text;
                             edited => { }
                             accepted => {
