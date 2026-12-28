@@ -13,6 +13,8 @@ use dbx_core::TerminalFilter;
 
 slint::include_modules!();
 
+mod shizuku;
+
 /// حالة التطبيق المشتركة بين الشاشة والخيوط.
 struct Shared {
     paths: Paths,
@@ -316,13 +318,125 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
     let weak_back = window.as_weak();
     window.on_back(move || {
         if let Some(ui) = weak_back.upgrade() {
-            ui.set_screen(0);
+            ui.set_screen(4);
             ui.set_error_text("".into());
         }
     });
 
+    // الرئيسية
+    window.set_screen(4);
+
+    {
+        let weak = window.as_weak();
+        let shared = shared.clone();
+        window.on_open_desktop_home(move || {
+            let installed = installed_distro(&shared.paths);
+            if let Some(ui) = weak.upgrade() {
+                match installed {
+                    Some(id) => ui.invoke_open_desktop(id.as_str().into()),
+                    None => ui.set_screen(0),
+                }
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        let shared = shared.clone();
+        window.on_open_terminal_home(move || {
+            let installed = installed_distro(&shared.paths);
+            if let Some(ui) = weak.upgrade() {
+                match installed {
+                    Some(id) => ui.invoke_open_terminal(id.as_str().into()),
+                    None => ui.set_screen(0),
+                }
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        window.on_open_store(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_error_text("".into());
+                ui.set_screen(0);
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        window.on_open_soon(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_screen(6);
+            }
+        });
+    }
+
+    // إدارة الخلفية: الحالة بتتقرأ من شيزوكو، والأوامر بتتنفذ بصلاحية شل.
+    {
+        let weak = window.as_weak();
+        window.on_open_background(move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_bg_log("".into());
+                ui.set_bg_status(shizuku::status_text(&shizuku::state()).into());
+                ui.set_screen(5);
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        window.on_shizuku_request(move || {
+            let weak = weak.clone();
+            thread::spawn(move || {
+                let state = shizuku::request();
+                let text = shizuku::status_text(&state).to_string();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_bg_status(text.into());
+                    }
+                });
+            });
+        });
+    }
+
+    {
+        let weak = window.as_weak();
+        window.on_bg_run(move |mode| {
+            let weak = weak.clone();
+            thread::spawn(move || {
+                let command = match mode {
+                    0 => shizuku::background_run_command(true),
+                    1 => shizuku::background_run_command(false),
+                    2 => shizuku::background_data_command(true),
+                    _ => shizuku::background_data_command(false),
+                };
+                let result = shizuku::shell(&command);
+                let text = if let Some(rest) = result.strip_prefix("ERR:") {
+                    format!("فشل: {rest}")
+                } else {
+                    "خلص.".to_string()
+                };
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_bg_log(text.into());
+                    }
+                });
+            });
+        });
+    }
+
     window.run()?;
     Ok(())
+}
+
+/// أول توزيعة متسطبة، لو فيه.
+fn installed_distro(paths: &Paths) -> Option<String> {
+    catalog()
+        .iter()
+        .find(|d| paths.is_installed(d.id))
+        .map(|d| d.id.to_string())
 }
 
 /// مجلد المكتبات الأصلية للتطبيق، اللي فيه libproot.so وlibdbx_app.so.
@@ -345,6 +459,8 @@ pub fn android_main(app: slint::android::AndroidApp) {
         .internal_data_path()
         .unwrap_or_else(|| PathBuf::from("/data/local/tmp"));
     let native = native_library_dir();
+    // مؤشرات جافا بتتحفظ قبل ما الـ app يتستهلك، عشان جسر شيزوكو يستخدمها بعدين.
+    shizuku::remember(app.vm_as_ptr(), app.context_as_ptr());
     if let Err(err) = slint::android::init(app) {
         eprintln!("DebianBox: تعذّر تشغيل الواجهة: {err}");
         return;
