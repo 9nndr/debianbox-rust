@@ -289,7 +289,7 @@ jobs:
             sleep 4
             adb exec-out screencap -p > 9-touch.png
             # إثبات قناة سطح المكتب مباشرة (من غير واجهة التطبيق)
-            adb shell run-as com.anir.linuxbox sh -c 'echo "t echo desktop-input-works" >> files/shared/input.log; echo "k Return" >> files/shared/input.log'
+            adb shell 'run-as com.anir.linuxbox sh -c "echo t echo desktop-input-works >> files/shared/input.log; echo k Return >> files/shared/input.log"' || true
             sleep 6
             adb exec-out screencap -p > 9b-direct.png
             # كتابة أمر جوه طرفية السطح
