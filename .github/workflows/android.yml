@@ -250,17 +250,19 @@ jobs:
             adb shell am start -W -n com.anir.linuxbox/android.app.NativeActivity | tee start.txt
             sleep 15
             adb exec-out screencap -p > 1-list.png
-            # ثبّت ألباين (تالت كارت)
-            adb shell input tap 86 140
-            sleep 90
+            # ثبّت أوبونتو (تاني كارت) — عيلة دبيان وٱخف تنزيل
+            adb shell input tap 86 250
+            sleep 150
             adb exec-out screencap -p > 2-after-install.png
             adb shell run-as com.anir.linuxbox ls files/distros > files.txt 2>&1 || true
             # سطح المكتب: الزرار التاني تحت زر الطرفية
             adb shell input tap 86 161
-            sleep 60
+            sleep 120
             adb exec-out screencap -p > 3-desktop-loading.png
-            sleep 540
+            sleep 600
             adb exec-out screencap -p > 4-desktop.png
+            sleep 300
+            adb exec-out screencap -p > 5-desktop.png
             adb logcat -d -b crash > crash.txt 2>&1 || true
             adb logcat -d > logcat.txt 2>&1 || true
             grep -i "DebianBox:" logcat.txt | tail -20 || true
@@ -276,6 +278,7 @@ jobs:
             2-after-install.png
             3-desktop-loading.png
             4-desktop.png
+            5-desktop.png
             files.txt
             logcat.txt
             crash.txt
