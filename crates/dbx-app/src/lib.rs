@@ -223,6 +223,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                 ui.set_stage_text("بجهّز سطح المكتب…".into());
             }
             let weak = weak.clone();
+            let log_path = shared.paths.base().join("shared").join("app.log");
             thread::spawn(move || {
                 command.stdout(std::process::Stdio::piped());
                 command.stderr(std::process::Stdio::piped());
@@ -252,34 +253,52 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
                 // أول مرة بيتسطّب Xvfb وx11vnc جوه التوزيعة، فبنستنى السيرفر يفتح.
                 let mut client = None;
+                let mut last_error = String::new();
                 for tick in 0..900 {
                     std::thread::sleep(std::time::Duration::from_secs(1));
                     // لو سكربت سطح المكتب خرج، مش هيفتح حاجة، فمنستناش عبث.
                     if let Ok(Some(_)) = child.try_wait() {
+                        log_to(&log_path, "desktop script exited");
                         break;
                     }
                     if tick % 30 == 0 {
-                        if let Some(ui) = weak.upgrade() {
-                            ui.set_stage_text(format!("بجهّز سطح المكتب… {} ث", tick).into());
-                        }
+                        let weak = weak.clone();
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(ui) = weak.upgrade() {
+                                ui.set_stage_text(format!("بجهّز سطح المكتب… {} ث", tick).into());
+                            }
+                        });
                     }
-                    if let Ok(ready) = RfbClient::connect("127.0.0.1:5900") {
-                        client = Some(ready);
-                        break;
+                    match RfbClient::connect("127.0.0.1:5900") {
+                        Ok(ready) => {
+                            log_to(&log_path, "connected to 5900");
+                            client = Some(ready);
+                            break;
+                        }
+                        Err(err) => {
+                            let text = format!("{err}");
+                            if text != last_error {
+                                log_to(&log_path, &format!("connect failed: {text}"));
+                                last_error = text;
+                            }
+                        }
                     }
                 }
                 let Some(mut client) = client else {
-                    eprintln!("DebianBox: سيرفر VNC مافتحش");
+                    log_to(&log_path, "no VNC server");
                     if let Some(ui) = weak.upgrade() {
                         ui.set_stage_text("سطح المكتب مافتحش.".into());
                     }
                     let _ = child.kill();
                     return;
                 };
-                eprintln!("DebianBox: سطح المكتب فتح على 5900");
-                if let Some(ui) = weak.upgrade() {
-                    ui.set_stage_text("".into());
-                }
+                log_to(&log_path, "desktop up");
+                let weak_ui = weak.clone();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = weak_ui.upgrade() {
+                        ui.set_stage_text("".into());
+                    }
+                });
 
                 loop {
                     match client.update() {
@@ -299,7 +318,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                             std::thread::sleep(std::time::Duration::from_millis(120));
                         }
                         Err(err) => {
-                            eprintln!("DebianBox: انتهى سطح المكتب: {err}");
+                            log_to(&log_path, &format!("frame error: {err}"));
                             break;
                         }
                     }
@@ -605,6 +624,17 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
     window.run()?;
     Ok(())
+}
+
+/// يكتب سطر في ملف اللوج المشترك، عشان مخرجات Rust ما بتوصلش للّوج على أندرويد.
+fn log_to(path: &std::path::Path, text: &str) {
+    use std::io::Write;
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(file, "{text}");
+    }
 }
 
 /// أول توزيعة متسطبة، لو فيه.
