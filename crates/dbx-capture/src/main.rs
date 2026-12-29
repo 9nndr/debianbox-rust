@@ -11,18 +11,22 @@ use std::time::{Duration, Instant};
 const GET_IMAGE: u8 = 73;
 
 #[derive(Clone, Copy, Debug)]
+enum Tail {
+    Mask(u32),
+    Format(u8),
+}
+
+#[derive(Clone, Copy, Debug)]
 struct Variant {
     len: u16,
-    mask: u32,
-    format: u8,
-    pad: usize,
+    tail: Tail,
 }
 
 const VARIANTS: [Variant; 4] = [
-    Variant { len: 5, mask: 0x00ff_ffff, format: 2, pad: 0 },
-    Variant { len: 5, mask: 0xffff_ffff, format: 2, pad: 0 },
-    Variant { len: 6, mask: 0x00ff_ffff, format: 2, pad: 3 },
-    Variant { len: 6, mask: 0xffff_ffff, format: 2, pad: 3 },
+    Variant { len: 5, tail: Tail::Format(2) },
+    Variant { len: 5, tail: Tail::Format(1) },
+    Variant { len: 5, tail: Tail::Mask(0x00ff_ffff) },
+    Variant { len: 6, tail: Tail::Mask(0xffff_ffff) },
 ];
 
 struct Client {
@@ -214,10 +218,16 @@ impl Client {
         request.extend_from_slice(&(y as i16).to_le_bytes());
         request.extend_from_slice(&self.width.to_le_bytes());
         request.extend_from_slice(&rows.to_le_bytes());
-        request.extend_from_slice(&self.variant.mask.to_le_bytes());
+        match self.variant.tail {
+            Tail::Mask(mask) => request.extend_from_slice(&mask.to_le_bytes()),
+            Tail::Format(format) => {
+                request.push(format);
+                request.extend_from_slice(&[0, 0, 0]);
+            }
+        }
         if self.variant.len >= 6 {
-            request.push(self.variant.format);
-            request.extend_from_slice(&[0u8; 3][..self.variant.pad.min(3)]);
+            request.push(2);
+            request.extend_from_slice(&[0, 0, 0]);
         }
         self.stream.write_all(&request).map_err(|e| e.to_string())?;
 
