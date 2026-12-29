@@ -168,7 +168,7 @@ elif command -v apk >/dev/null 2>&1; then
 fi
 
 export DISPLAY=:1
-Xvfb :1 -screen 0 800x600x24 -nolisten tcp >/dev/null 2>&1 &
+Xvfb :1 -screen 0 800x600x24 -nolisten tcp -fbdir /root/shared >/dev/null 2>&1 &
 XVFB=$!
 sleep 2
 # مساعد الشاشة: بيقرا X11 من جوه التوزيعة وبيكتب الإطارات في المجلد المشترك.
