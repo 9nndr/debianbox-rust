@@ -442,6 +442,17 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
 
     {
         let weak = window.as_weak();
+        window.on_terminal_backspace(move || {
+            if let Some(ui) = weak.upgrade() {
+                let mut text = ui.get_input_text().to_string();
+                text.pop();
+                ui.set_input_text(text.into());
+            }
+        });
+    }
+
+    {
+        let weak = window.as_weak();
         window.on_desktop_backspace(move || {
             if let Some(ui) = weak.upgrade() {
                 let mut s = ui.get_desktop_input().to_string();
