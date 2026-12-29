@@ -19,10 +19,10 @@ struct Variant {
 }
 
 const VARIANTS: [Variant; 4] = [
-    Variant { len: 6, mask: 0xffff_ffff, format: 2, pad: 3 },
-    Variant { len: 6, mask: 0x00ff_ffff, format: 2, pad: 3 },
+    Variant { len: 5, mask: 0x00ff_ffff, format: 2, pad: 0 },
     Variant { len: 5, mask: 0xffff_ffff, format: 2, pad: 0 },
-    Variant { len: 6, mask: 0xffff_ffff, format: 1, pad: 3 },
+    Variant { len: 6, mask: 0x00ff_ffff, format: 2, pad: 3 },
+    Variant { len: 6, mask: 0xffff_ffff, format: 2, pad: 3 },
 ];
 
 struct Client {
@@ -215,8 +215,10 @@ impl Client {
         request.extend_from_slice(&self.width.to_le_bytes());
         request.extend_from_slice(&rows.to_le_bytes());
         request.extend_from_slice(&self.variant.mask.to_le_bytes());
-        request.push(self.variant.format);
-        request.extend_from_slice(&[0u8; 3][..self.variant.pad.min(3)]);
+        if self.variant.len >= 6 {
+            request.push(self.variant.format);
+            request.extend_from_slice(&[0u8; 3][..self.variant.pad.min(3)]);
+        }
         self.stream.write_all(&request).map_err(|e| e.to_string())?;
 
         let mut head = [0u8; 32];
