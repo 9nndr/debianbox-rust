@@ -174,7 +174,22 @@ sleep 2
 # مساعد الشاشة: بيقرا X11 من جوه التوزيعة وبيكتب الإطارات في المجلد المشترك.
 if [ -x /root/dbxcap ]; then
   /root/dbxcap /root/shared 20 /tmp/.X11-unix/X1 >/root/shared/cap.out 2>&1 &
+  CAP=$!
   log "capture helper on"
+  sleep 3
+  if kill -0 $CAP 2>/dev/null; then
+    log "capture alive"
+  else
+    log "capture died"
+  fi
+  if [ -e /root/shared/cap.log ]; then
+    echo "cap log: $(head -2 /root/shared/cap.log | tr '\n' ' ')" >> /root/shared/desktop.log
+  else
+    log "no cap log"
+  fi
+  if [ -e /root/shared/cap.out ]; then
+    echo "cap out: $(head -3 /root/shared/cap.out | tr '\n' ' ')" >> /root/shared/desktop.log
+  fi
 else
   log "capture helper missing"
 fi
