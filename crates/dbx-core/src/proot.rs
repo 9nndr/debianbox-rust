@@ -171,6 +171,13 @@ export DISPLAY=:1
 Xvfb :1 -screen 0 800x600x24 -nolisten tcp -fbdir /root/shared >/dev/null 2>&1 &
 XVFB=$!
 sleep 2
+# مساعد الشاشة: بيقرا X11 من جوه التوزيعة وبيكتب الإطارات في المجلد المشترك.
+if [ -x /root/dbxcap ]; then
+  /root/dbxcap /root/shared 20 /tmp/.X11-unix/X1 >/root/shared/cap.out 2>&1 &
+  log "capture helper on"
+else
+  log "capture helper missing"
+fi
 # VNC على اللوكال هوست: التطبيق بيقرا الشاشة منه أسرع بكتير من ملف Xvfb.
 if command -v x11vnc >/dev/null 2>&1; then
   # x11vnc بيموت أحياناً وهو بيقوم، فبنعيد تشغيله لحد ما يثبت.
