@@ -56,6 +56,19 @@ jobs:
           rustup target add aarch64-linux-android
           cargo install cargo-ndk --locked
 
+      - name: Capture helper for the distro (arm64)
+        run: |
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu
+          rustup target add aarch64-unknown-linux-gnu
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+            cargo build -p dbx-capture --release --target aarch64-unknown-linux-gnu
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          cp target/aarch64-unknown-linux-gnu/release/dbx-capture \
+            android/app/src/main/jniLibs/arm64-v8a/libdbxcap.so
+          chmod +x android/app/src/main/jniLibs/arm64-v8a/libdbxcap.so
+          ls -l android/app/src/main/jniLibs/arm64-v8a/libdbxcap.so
+
+
       - name: proot binaries as native libraries
         run: |
           # أندرويد بيمنع تشغيل أي ملف من مجلد بيانات التطبيق، لكن مجلد المكتبات الأصلية مسموح،
@@ -187,6 +200,16 @@ jobs:
         run: |
           rustup target add x86_64-linux-android
           cargo install cargo-ndk --locked
+
+      - name: Capture helper for the distro (x86_64)
+        run: |
+          cargo build -p dbx-capture --release --target x86_64-unknown-linux-gnu
+          mkdir -p android/app/src/main/jniLibs/x86_64
+          cp target/x86_64-unknown-linux-gnu/release/dbx-capture \
+            android/app/src/main/jniLibs/x86_64/libdbxcap.so
+          chmod +x android/app/src/main/jniLibs/x86_64/libdbxcap.so
+          ls -l android/app/src/main/jniLibs/x86_64/libdbxcap.so
+
 
       - name: proot for x86_64
         run: |
