@@ -1,0 +1,19 @@
+[package]
+name = "dbx-capture"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "بياخد شاشة سطح المكتب من X11 ويكتبها ملفات للتطبيق"
+
+[[bin]]
+name = "dbx-capture"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
