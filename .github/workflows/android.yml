@@ -366,6 +366,13 @@ jobs:
             adb shell 'run-as com.anir.linuxbox sh -c "echo k Return >> files/shared/input.log"'
             sleep 3
             adb exec-out screencap -p > 15-tools.png
+            # شاشة الترمنل: كيبورد جوه التطبيق
+            adb shell 'run-as com.anir.linuxbox sh -c "echo k Escape >> files/shared/input.log"' || true
+            adb shell input tap 197 112
+            sleep 2
+            adb shell input tap 160 205
+            sleep 3
+            adb exec-out screencap -p > 16-terminal.png
             adb shell run-as com.anir.linuxbox cat files/shared/desktop.log > desktop-log.txt 2>&1 || true
             adb shell run-as com.anir.linuxbox cat files/shared/app.log > app-log.txt 2>&1 || true
             adb shell run-as com.anir.linuxbox cat files/shared/x11vnc.log > x11vnc-log.txt 2>&1 || true
@@ -410,6 +417,7 @@ jobs:
             13-motion.png
             14-flood.png
             15-tools.png
+            16-terminal.png
             10-typed.png
             10b-text.png
             11-command.png
