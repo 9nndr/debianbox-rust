@@ -225,12 +225,26 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
             let weak = weak.clone();
             let log_path = shared.paths.base().join("shared").join("app.log");
             let fb_path = shared.paths.base().join("shared").join("Xvfb_screen0");
-            let socket_path = shared
-                .paths
-                .rootfs(id.as_str())
-                .join("tmp")
-                .join(".X11-unix")
-                .join("X1");
+            let frame_path = shared.paths.base().join("shared").join("frame.rgba");
+            // المساعد اللي بياخد الشاشة من جوه التوزيعة بييجي جوه التطبيق، فبنحطه في الجذر.
+            let helper_src = shared.paths.tool("dbxcap");
+            let helper_dst = shared.paths.rootfs(id.as_str()).join("root").join("dbxcap");
+            if helper_src.is_file() {
+                if let Some(parent) = helper_dst.parent() {
+                    std::fs::create_dir_all(parent).ok();
+                }
+                match std::fs::copy(&helper_src, &helper_dst) {
+                    Ok(_) => {
+                        use std::os::unix::fs::PermissionsExt;
+                        std::fs::set_permissions(
+                            &helper_dst,
+                            std::fs::Permissions::from_mode(0o755),
+                        )
+                        .ok();
+                    }
+                    Err(err) => eprintln!("DebianBox: تعذّر نسخ مساعد الشاشة: {err}"),
+                }
+            }
             thread::spawn(move || {
                 command.stdout(std::process::Stdio::piped());
                 command.stderr(std::process::Stdio::piped());
@@ -308,24 +322,19 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                 });
 
                 // الشاشة: X11 مباشرة، وإلا VNC، وإلا ملف Xvfb.
-                let socket = socket_path;
-                let (mut source, mut how) = dbx_core::ScreenSource::open(
-                    &socket,
-                    "127.0.0.1:5900",
-                );
-                for _ in 0..10 {
+                let (mut source, mut how) =
+                    dbx_core::ScreenSource::open(&frame_path, "127.0.0.1:5900");
+                for _ in 0..20 {
                     if !source.is_file() {
                         break;
                     }
                     std::thread::sleep(std::time::Duration::from_millis(500));
-                    let (again, note) = dbx_core::ScreenSource::open(&socket, "127.0.0.1:5900");
+                    let (again, note) =
+                        dbx_core::ScreenSource::open(&frame_path, "127.0.0.1:5900");
                     source = again;
                     how = note;
                 }
                 log_to(&log_path, &format!("screen source: {how}"));
-                if let dbx_core::ScreenSource::X11(client) = &source {
-                    log_to(&log_path, &format!("x11: {}", client.describe()));
-                }
 
                 let mut frames: u32 = 0;
                 let mut polls: u32 = 0;
@@ -384,7 +393,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                             log_to(&log_path, &format!("frame error: {err:#}"));
                             if errors == 3 {
                                 let (again, note) = dbx_core::ScreenSource::open(
-                                    &socket,
+                                    &frame_path,
                                     "127.0.0.1:5900",
                                 );
                                 source = again;
