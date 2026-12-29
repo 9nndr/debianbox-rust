@@ -372,6 +372,8 @@ jobs:
             adb shell run-as com.anir.linuxbox cat files/shared/x11vnc.out > x11vnc-out.txt 2>&1 || true
             adb shell run-as com.anir.linuxbox cat files/shared/cap.log > cap-log.txt 2>&1 || true
             adb shell run-as com.anir.linuxbox cat files/shared/cap.out > cap-out.txt 2>&1 || true
+            adb shell run-as com.anir.linuxbox cat files/shared/cap.probe > cap-probe.txt 2>&1 || true
+            cat cap-probe.txt || true
             adb shell run-as com.anir.linuxbox ls -l files/shared > shared-ls.txt 2>&1 || true
             tail -5 cap-log.txt || true
             tail -5 cap-out.txt || true
