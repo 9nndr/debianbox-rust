@@ -168,7 +168,7 @@ elif command -v apk >/dev/null 2>&1; then
 fi
 
 export DISPLAY=:1
-Xvfb :1 -screen 0 800x600x24 -nolisten tcp -fbdir /root/shared >/dev/null 2>&1 &
+Xvfb :1 -screen 0 800x600x24 -nolisten tcp >/dev/null 2>&1 &
 XVFB=$!
 sleep 2
 # مساعد الشاشة: بيقرا X11 من جوه التوزيعة وبيكتب الإطارات في المجلد المشترك.
@@ -262,10 +262,10 @@ if command -v xfce4-terminal >/dev/null 2>&1; then
   ) &
 fi
 sleep 2
-if [ -e /root/shared/Xvfb_screen0 ]; then
+if [ -e /tmp/.X11-unix/X1 ]; then
   log "ready"
 else
-  log "FAILED: ملف الشاشة ما اتكتبش"
+  log "FAILED: سوكت الشاشة ما اتفتحش"
   kill $XVFB 2>/dev/null
   exit 1
 fi
