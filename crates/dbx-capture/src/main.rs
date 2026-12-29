@@ -10,7 +10,23 @@ use std::time::{Duration, Instant};
 
 const GET_IMAGE: u8 = 73;
 
+#[derive(Clone, Copy, Debug)]
+struct Variant {
+    len: u16,
+    mask: u32,
+    format: u8,
+    pad: usize,
+}
+
+const VARIANTS: [Variant; 4] = [
+    Variant { len: 6, mask: 0xffff_ffff, format: 2, pad: 3 },
+    Variant { len: 6, mask: 0x00ff_ffff, format: 2, pad: 3 },
+    Variant { len: 5, mask: 0xffff_ffff, format: 2, pad: 0 },
+    Variant { len: 6, mask: 0xffff_ffff, format: 1, pad: 3 },
+];
+
 struct Client {
+    variant: Variant,
     stream: UnixStream,
     root: u32,
     width: u16,
@@ -72,6 +88,7 @@ impl Client {
         }
 
         Ok(Client {
+            variant: VARIANTS[0],
             stream,
             root,
             width,
@@ -81,6 +98,49 @@ impl Client {
             pad: pad.max(8),
             lsb,
         })
+    }
+
+    /// بيجرّب طلبات صغيرة ويعرف أي صيغة الخادم بيقبلها.
+    fn probe(path: &Path) -> (String, Option<Variant>) {
+        let mut report = String::new();
+        let mut chosen = None;
+        // GetGeometry على الجذر: لو ده فشل يبقى الاتصال نفسه هو المشكلة.
+        if let Ok(mut c) = Client::connect(path) {
+            let mut req = vec![14u8, 0];
+            req.extend_from_slice(&2u16.to_le_bytes());
+            req.extend_from_slice(&c.root.to_le_bytes());
+            if c.stream.write_all(&req).is_ok() {
+                let mut head = [0u8; 32];
+                match c.stream.read_exact(&mut head) {
+                    Ok(()) => report.push_str(&format!(
+                        "geometry: kind {} code {}\n",
+                        head[0], head[1]
+                    )),
+                    Err(err) => report.push_str(&format!("geometry read: {err}\n")),
+                }
+            }
+        }
+        for (i, v) in VARIANTS.iter().enumerate() {
+            match Client::connect(path) {
+                Ok(mut c) => {
+                    c.variant = *v;
+                    match c.strip(0, 16) {
+                        Ok(data) => {
+                            report.push_str(&format!(
+                                "variant {i} {v:?}: ok {} bytes\n",
+                                data.len()
+                            ));
+                            if chosen.is_none() {
+                                chosen = Some(*v);
+                            }
+                        }
+                        Err(err) => report.push_str(&format!("variant {i} {v:?}: {err}\n")),
+                    }
+                }
+                Err(err) => report.push_str(&format!("variant {i}: connect {err}\n")),
+            }
+        }
+        (report, chosen)
     }
 
     fn row_bytes(&self) -> usize {
@@ -148,15 +208,15 @@ impl Client {
         let mut request = Vec::with_capacity(24);
         request.push(GET_IMAGE);
         request.push(self.depth);
-        request.extend_from_slice(&6u16.to_le_bytes());
+        request.extend_from_slice(&self.variant.len.to_le_bytes());
         request.extend_from_slice(&self.root.to_le_bytes());
         request.extend_from_slice(&0i16.to_le_bytes());
         request.extend_from_slice(&(y as i16).to_le_bytes());
         request.extend_from_slice(&self.width.to_le_bytes());
         request.extend_from_slice(&rows.to_le_bytes());
-        request.extend_from_slice(&0xffff_ffffu32.to_le_bytes());
-        request.push(2);
-        request.extend_from_slice(&[0, 0, 0]);
+        request.extend_from_slice(&self.variant.mask.to_le_bytes());
+        request.push(self.variant.format);
+        request.extend_from_slice(&[0u8; 3][..self.variant.pad.min(3)]);
         self.stream.write_all(&request).map_err(|e| e.to_string())?;
 
         let mut head = [0u8; 32];
@@ -198,11 +258,18 @@ fn main() {
     let frame_path = out_dir.join("frame.rgba");
     let log_path = out_dir.join("cap.log");
     let mut seq: u32 = 0;
+    let (probe, chosen) = Client::probe(&socket);
+    let _ = std::fs::write(out_dir.join("cap.probe"), &probe);
     let mut last: Vec<u8> = Vec::new();
 
     loop {
         let mut client = match Client::connect(&socket) {
-            Ok(client) => client,
+            Ok(mut client) => {
+                if let Some(v) = chosen {
+                    client.variant = v;
+                }
+                client
+            }
             Err(err) => {
                 let _ = std::fs::write(&log_path, format!("connect: {err}\n"));
                 std::thread::sleep(Duration::from_millis(500));
