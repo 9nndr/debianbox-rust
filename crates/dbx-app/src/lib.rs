@@ -223,6 +223,7 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                 ui.set_stage_text("بجهّز سطح المكتب…".into());
             }
             let weak = weak.clone();
+            let id_for_wait = id.to_string();
             let log_path = shared.paths.base().join("shared").join("app.log");
             let fb_path = shared.paths.base().join("shared").join("Xvfb_screen0");
             let frame_path = shared.paths.base().join("shared").join("frame.rgba");
@@ -290,18 +291,23 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
                             }
                         });
                     }
-                    match dbx_core::fb::read_framebuffer(&fb_path) {
-                        Ok(_) => {
-                            log_to(&log_path, "framebuffer ready");
-                            ready = true;
-                            break;
-                        }
-                        Err(err) => {
-                            let text = format!("{err:#}");
-                            if text != last_error {
-                                log_to(&log_path, &format!("waiting: {text}"));
-                                last_error = text;
-                            }
+                    let socket_ready = shared
+                        .paths
+                        .rootfs(id_for_wait.as_str())
+                        .join("tmp")
+                        .join(".X11-unix")
+                        .join("X1")
+                        .exists();
+                    if socket_ready {
+                        log_to(&log_path, "display socket ready");
+                        ready = true;
+                        break;
+                    }
+                    if tick % 5 == 0 {
+                        let text = format!("waiting for the display socket ({}s)", tick);
+                        if text != last_error {
+                            log_to(&log_path, &text);
+                            last_error = text;
                         }
                     }
                 }
