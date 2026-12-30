@@ -20,6 +20,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # رقم الإصدار اللي بيظهر في شاشة الإعدادات هو نسخة الكريت، فلازم يطابق التاج
+      # وإلا التطبيق يقول للمستخدم إنه على نسخة قديمة.
+      - name: Version matches the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V=$(grep -m1 '^version = ' Cargo.toml | sed 's/.*"\(.*\)"/\1/')
+          T=${GITHUB_REF_NAME#v}
+          echo "crate version = $V / tag = $T"
+          if [ "$V" != "$T" ]; then
+            echo "::error::Cargo.toml version $V does not match tag $T"
+            exit 1
+          fi
+
       - name: Java 17
         uses: actions/setup-java@v4
         with:

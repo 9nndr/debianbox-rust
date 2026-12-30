@@ -717,13 +717,18 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
     {
         let weak = window.as_weak();
         window.on_shizuku_request(move || {
+            // رد فوري على الشاشة: اللمسة بتبان حتى لو شيزوكو اتأخر.
+            if let Some(ui) = weak.upgrade() {
+                ui.set_bg_log("بنسأل شيزوكو…".into());
+            }
             let weak = weak.clone();
             thread::spawn(move || {
                 let state = shizuku::request();
                 let text = shizuku::status_text(&state).to_string();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(ui) = weak.upgrade() {
-                        ui.set_bg_status(text.into());
+                        ui.set_bg_status(text.clone().into());
+                        ui.set_bg_log(format!("شيزوكو: {text}").into());
                     }
                 });
             });
@@ -733,6 +738,11 @@ pub fn run_ui(base: PathBuf, native_lib_dir: Option<PathBuf>) -> anyhow::Result<
     {
         let weak = window.as_weak();
         window.on_bg_run(move |mode| {
+            // الأمر بياخد وقت على جهاز فيه تطبيقات كتير، فبنكتب على الشاشة
+            // إنه بدأ في نفس اللحظة بدل ما الشاشة تفضل ساكتة.
+            if let Some(ui) = weak.upgrade() {
+                ui.set_bg_log("بننفّذ الأمر… استنى شوية.".into());
+            }
             let weak = weak.clone();
             thread::spawn(move || {
                 let command = match mode {

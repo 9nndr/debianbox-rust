@@ -30,9 +30,11 @@ component DbxButton inherits Rectangle {
 
     height: 38px;
     border-radius: 10px;
-    background: Theme.light ? #FFFFFF : #1E2836;
+    // لمسة الزر بتبان في نفس اللحظة، عشان تعرف إن اللمسة وصلت
+    // حتى لو الأمر نفسه بياخد وقت.
+    background: ta.pressed ? (Theme.light ? #DCE4EE : #2C3B4E) : (Theme.light ? #FFFFFF : #1E2836);
     border-width: 1px;
-    border-color: Theme.light ? #C9D4E0 : #30404F;
+    border-color: ta.pressed ? Theme.accent : (Theme.light ? #C9D4E0 : #30404F);
 
     Text {
         x: 0;
@@ -66,9 +68,9 @@ component HomeCard inherits Rectangle {
 
     height: 78px;
     border-radius: 16px;
-    background: Theme.surface;
+    background: ta.pressed ? (Theme.light ? #E8EEF6 : #1D2634) : Theme.surface;
     border-width: 1px;
-    border-color: Theme.line;
+    border-color: ta.pressed ? Theme.accent : Theme.line;
 
     HorizontalLayout {
         padding-left: 12px;
@@ -499,6 +501,8 @@ export component MainWindow inherits Window {
 
         // التوزيعات
         if root.screen == 0 : ScrollView {
+            // أندرويد بيوصل اللمس كحركة ماوس، والسحب لازم يتفعّل صريح
+            mouse-drag-pan-enabled: true;
             VerticalLayout {
                 padding: 14px;
                 spacing: 10px;
@@ -648,6 +652,8 @@ export component MainWindow inherits Window {
             }
 
             ScrollView {
+                // أندرويد بيوصل اللمس كحركة ماوس، والسحب لازم يتفعّل صريح
+                mouse-drag-pan-enabled: true;
                 VerticalLayout {
                     padding: 16px;
                     spacing: 10px;
@@ -747,6 +753,8 @@ export component MainWindow inherits Window {
             }
 
             ScrollView {
+                // أندرويد بيوصل اللمس كحركة ماوس، والسحب لازم يتفعّل صريح
+                mouse-drag-pan-enabled: true;
                 VerticalLayout {
                     padding: 16px;
                     spacing: 8px;
@@ -863,6 +871,8 @@ export component MainWindow inherits Window {
             }
 
             ScrollView {
+                // أندرويد بيوصل اللمس كحركة ماوس، والسحب لازم يتفعّل صريح
+                mouse-drag-pan-enabled: true;
                 VerticalLayout {
                     padding: 16px;
                     spacing: 10px;
@@ -1051,6 +1061,8 @@ export component MainWindow inherits Window {
                     spacing: 8px;
 
                     ScrollView {
+                        // أندرويد بيوصل اللمس كحركة ماوس، والسحب لازم يتفعّل صريح
+                        mouse-drag-pan-enabled: true;
                         Text {
                             text: root.terminal-text;
                             color: #C8D3E0;

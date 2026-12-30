@@ -11,8 +11,8 @@ android {
         applicationId = "com.anir.linuxbox"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.0.2"
         // الـ APK اللي بيتنزل فيه arm64 وarmv7 بس. بناء x86_64 بيحصل للمحاكي في الـ CI.
         val onlyAbi = (project.findProperty("abiFilter") as String?)
         ndk {
